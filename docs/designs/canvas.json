@@ -1,0 +1,506 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-09T20:40:00Z"
+ },
+ "title": "Globetrotter",
+ "launch": {
+  "view": "canvas",
+  "page": "phone"
+ },
+ "pages": [
+  {
+   "id": "system",
+   "name": "Visual system"
+  },
+  {
+   "id": "phone",
+   "name": "Phone"
+  },
+  {
+   "id": "laptop",
+   "name": "Laptop"
+  },
+  {
+   "id": "states",
+   "name": "States"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1600,
+   "title": "Visual system",
+   "page": "system"
+  },
+  "P-SignIn.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Sign in",
+   "page": "phone",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "P-Home.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Home",
+   "page": "phone",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "P-Year.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Year view · 2027",
+   "page": "phone",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "P-NewTrip.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "New trip",
+   "page": "phone",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "P-AppSettings.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "App settings",
+   "page": "phone",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "P-Itinerary.dc.html": {
+   "x": 0,
+   "y": 1320,
+   "w": 390,
+   "h": 844,
+   "title": "Itinerary · today",
+   "page": "phone",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "P-ItemDetail.dc.html": {
+   "x": 470,
+   "y": 1320,
+   "w": 390,
+   "h": 844,
+   "title": "Item detail",
+   "page": "phone",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "P-AddItem.dc.html": {
+   "x": 940,
+   "y": 1320,
+   "w": 390,
+   "h": 844,
+   "title": "Add item",
+   "page": "phone",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "P-TripSettings.dc.html": {
+   "x": 1410,
+   "y": 1320,
+   "w": 390,
+   "h": 844,
+   "title": "Trip settings",
+   "page": "phone",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "P-Ideas.dc.html": {
+   "x": 0,
+   "y": 2640,
+   "w": 390,
+   "h": 844,
+   "title": "Ideas",
+   "page": "phone",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "P-AddIdea.dc.html": {
+   "x": 470,
+   "y": 2640,
+   "w": 390,
+   "h": 844,
+   "title": "Add idea · Places search",
+   "page": "phone",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "P-IdeaDetail.dc.html": {
+   "x": 940,
+   "y": 2640,
+   "w": 390,
+   "h": 844,
+   "title": "Idea detail",
+   "page": "phone",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "P-Schedule.dc.html": {
+   "x": 1410,
+   "y": 2640,
+   "w": 390,
+   "h": 844,
+   "title": "Schedule an idea",
+   "page": "phone",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "P-Costs.dc.html": {
+   "x": 0,
+   "y": 3960,
+   "w": 390,
+   "h": 844,
+   "title": "Costs",
+   "page": "phone",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "P-AddCost.dc.html": {
+   "x": 470,
+   "y": 3960,
+   "w": 390,
+   "h": 844,
+   "title": "Add cost",
+   "page": "phone",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "P-Balances.dc.html": {
+   "x": 940,
+   "y": 3960,
+   "w": 390,
+   "h": 844,
+   "title": "Balances",
+   "page": "phone",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "P-RecordPayment.dc.html": {
+   "x": 1410,
+   "y": 3960,
+   "w": 390,
+   "h": 844,
+   "title": "Record payment",
+   "page": "phone",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "P-Settled.dc.html": {
+   "x": 1880,
+   "y": 3960,
+   "w": 390,
+   "h": 844,
+   "title": "Settled",
+   "page": "phone",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "P-ScanCapture.dc.html": {
+   "x": 0,
+   "y": 5280,
+   "w": 390,
+   "h": 844,
+   "title": "1 · Capture",
+   "page": "phone",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "P-ScanProcessing.dc.html": {
+   "x": 470,
+   "y": 5280,
+   "w": 390,
+   "h": 844,
+   "title": "2 · Reading",
+   "page": "phone",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "P-ScanReview.dc.html": {
+   "x": 940,
+   "y": 5280,
+   "w": 390,
+   "h": 844,
+   "title": "3 · Review items",
+   "page": "phone",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "P-ScanAssign.dc.html": {
+   "x": 1410,
+   "y": 5280,
+   "w": 390,
+   "h": 844,
+   "title": "4 · Assign items",
+   "page": "phone",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "P-ScanSummary.dc.html": {
+   "x": 1880,
+   "y": 5280,
+   "w": 390,
+   "h": 844,
+   "title": "5 · Summary & save",
+   "page": "phone",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "P-Map.dc.html": {
+   "x": 0,
+   "y": 6600,
+   "w": 390,
+   "h": 844,
+   "title": "Map · pin preview",
+   "page": "phone",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "P-MapExport.dc.html": {
+   "x": 470,
+   "y": 6600,
+   "w": 390,
+   "h": 844,
+   "title": "Export to My Maps",
+   "page": "phone",
+   "radius": 28,
+   "is_interactive": true
+  },
+  "L-Home.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1240,
+   "title": "Laptop · Home",
+   "page": "laptop",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "L-Itinerary.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1320,
+   "title": "Laptop · Itinerary week",
+   "page": "laptop",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "L-Ideas.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 1240,
+   "title": "Laptop · Ideas",
+   "page": "laptop",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "L-Costs.dc.html": {
+   "x": 0,
+   "y": 1600,
+   "w": 1440,
+   "h": 1240,
+   "title": "Laptop · Costs & balances",
+   "page": "laptop",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "L-Map.dc.html": {
+   "x": 1520,
+   "y": 1600,
+   "w": 1440,
+   "h": 1240,
+   "title": "Laptop · Map",
+   "page": "laptop",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "L-Receipt.dc.html": {
+   "x": 3040,
+   "y": 1600,
+   "w": 1440,
+   "h": 1240,
+   "title": "Laptop · Receipt review",
+   "page": "laptop",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "S-Entry.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 2716,
+   "h": 984,
+   "title": "States · Sign in, Home, Year",
+   "page": "states"
+  },
+  "S-Itinerary.dc.html": {
+   "x": 0,
+   "y": 1344,
+   "w": 2270,
+   "h": 984,
+   "title": "States · Itinerary",
+   "page": "states"
+  },
+  "S-Ideas.dc.html": {
+   "x": 0,
+   "y": 2688,
+   "w": 2270,
+   "h": 984,
+   "title": "States · Ideas",
+   "page": "states"
+  },
+  "S-Costs.dc.html": {
+   "x": 0,
+   "y": 4032,
+   "w": 2716,
+   "h": 984,
+   "title": "States · Costs",
+   "page": "states"
+  },
+  "S-Map.dc.html": {
+   "x": 0,
+   "y": 5376,
+   "w": 1824,
+   "h": 984,
+   "title": "States · Map",
+   "page": "states"
+  },
+  "S-Scan.dc.html": {
+   "x": 0,
+   "y": 6720,
+   "w": 1824,
+   "h": 984,
+   "title": "States · Receipt scan",
+   "page": "states"
+  },
+  "S-Long.dc.html": {
+   "x": 0,
+   "y": 8064,
+   "w": 1824,
+   "h": 984,
+   "title": "Long content",
+   "page": "states"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "P-SignIn.dc.html",
+  "P-Home.dc.html",
+  "P-Year.dc.html",
+  "P-NewTrip.dc.html",
+  "P-AppSettings.dc.html",
+  "P-Itinerary.dc.html",
+  "P-ItemDetail.dc.html",
+  "P-AddItem.dc.html",
+  "P-TripSettings.dc.html",
+  "P-Ideas.dc.html",
+  "P-AddIdea.dc.html",
+  "P-IdeaDetail.dc.html",
+  "P-Schedule.dc.html",
+  "P-Costs.dc.html",
+  "P-AddCost.dc.html",
+  "P-Balances.dc.html",
+  "P-RecordPayment.dc.html",
+  "P-Settled.dc.html",
+  "P-ScanCapture.dc.html",
+  "P-ScanProcessing.dc.html",
+  "P-ScanReview.dc.html",
+  "P-ScanAssign.dc.html",
+  "P-ScanSummary.dc.html",
+  "P-Map.dc.html",
+  "P-MapExport.dc.html",
+  "L-Home.dc.html",
+  "L-Itinerary.dc.html",
+  "L-Ideas.dc.html",
+  "L-Costs.dc.html",
+  "L-Map.dc.html",
+  "L-Receipt.dc.html",
+  "S-Entry.dc.html",
+  "S-Itinerary.dc.html",
+  "S-Ideas.dc.html",
+  "S-Costs.dc.html",
+  "S-Map.dc.html",
+  "S-Scan.dc.html",
+  "S-Long.dc.html"
+ ],
+ "notes": {
+  "ph0": {
+   "x": 0,
+   "y": -260,
+   "text": "Getting in & home",
+   "kind": "title1",
+   "maxW": 2400,
+   "page": "phone"
+  },
+  "ph1": {
+   "x": 0,
+   "y": 1060,
+   "text": "Itinerary",
+   "kind": "title1",
+   "maxW": 2400,
+   "page": "phone"
+  },
+  "ph2": {
+   "x": 0,
+   "y": 2380,
+   "text": "Ideas",
+   "kind": "title1",
+   "maxW": 2400,
+   "page": "phone"
+  },
+  "ph3": {
+   "x": 0,
+   "y": 3700,
+   "text": "Costs & balances",
+   "kind": "title1",
+   "maxW": 2400,
+   "page": "phone"
+  },
+  "ph4": {
+   "x": 0,
+   "y": 5020,
+   "text": "Receipt scan",
+   "kind": "title1",
+   "maxW": 2400,
+   "page": "phone"
+  },
+  "ph5": {
+   "x": 0,
+   "y": 6340,
+   "text": "Map",
+   "kind": "title1",
+   "maxW": 2400,
+   "page": "phone"
+  },
+  "n1": {
+   "x": 1520,
+   "y": 0,
+   "text": "Globetrotter — design pass 1\n\nPages: Visual system · Phone (mid-trip, one-handed) · Laptop (planning) · States.\n\nPhone screens are linked: press Play on any of them and tap the tabs, cards and buttons.\n\nSample data: Portugal with the Crew, Jun 12–21, 2027. “Today” in the phone story is Mon Jun 14.",
+   "w": 420,
+   "fill": "orange",
+   "page": "system"
+  }
+ },
+ "designSystems": []
+}
