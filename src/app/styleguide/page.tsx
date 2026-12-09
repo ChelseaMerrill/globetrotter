@@ -236,7 +236,7 @@ export default function StyleguidePage() {
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element -- static decorative SVG */}
           <img
-            src="/styleguide/route-map.svg"
+            src="/brand/world-routes.svg"
             alt="Map of places visited"
             style={{
               display: "block",
