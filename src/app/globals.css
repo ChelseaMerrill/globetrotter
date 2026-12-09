@@ -1,0 +1,15 @@
+/* Replaced by the visual system in issue #2 (docs/designs/assets/globetrotter.css). */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: #f6f0e4;
+  color: #2a251f;
+}
+
+main {
+  padding: 24px;
+}
