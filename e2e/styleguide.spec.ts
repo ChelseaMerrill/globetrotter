@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { signInAs } from "./auth";
+
+test.beforeEach(async ({ context }) => signInAs(context));
 
 test.describe("styleguide", () => {
   test("renders the visual system", async ({ page }) => {
