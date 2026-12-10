@@ -1,0 +1,260 @@
+import { neon } from "@neondatabase/serverless";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { signInAs } from "./auth";
+
+const sql = neon(process.env.DATABASE_URL!);
+const tripIds: string[] = [];
+
+async function makeTrip(name: string, start: string, end: string, zone = "Europe/Lisbon") {
+  const [trip] = await sql`
+    insert into trip (title, destinations, start_date, end_date, year, time_zone)
+    values (${`E2E Itinerary ${name} ${Date.now().toString(36)}`},
+      ${JSON.stringify([{ name: "Lisbon, Portugal" }])}::jsonb,
+      ${start}, ${end}, ${Number(start.slice(0, 4))}, ${zone})
+    returning id`;
+  tripIds.push(trip.id);
+  await sql`insert into traveler (trip_id, name, is_me) values (${trip.id}, 'Me', true)`;
+  return trip.id as string;
+}
+
+type Item = {
+  title: string;
+  category: string;
+  start: string;
+  end?: string;
+  from?: string;
+  to?: string;
+  zone?: string;
+  endZone?: string;
+  allDay?: boolean;
+};
+
+async function addItems(tripId: string, items: Item[]) {
+  for (const i of items) {
+    await sql`
+      insert into itinerary_item (trip_id, title, category, start_date, end_date, start_time,
+        end_time, all_day, time_zone, end_time_zone)
+      values (${tripId}, ${i.title}, ${i.category}, ${i.start}, ${i.end ?? i.start},
+        ${i.from ?? null}, ${i.to ?? null}, ${i.allDay ?? false}, ${i.zone ?? "Europe/Lisbon"},
+        ${i.endZone ?? null})`;
+  }
+}
+
+// The Portugal trip from the designs: a JFK → LIS overnight flight, a stay, a few days out.
+const PORTUGAL: Item[] = [
+  {
+    title: "TAP TP 210 · JFK → LIS",
+    category: "transport",
+    start: "2027-06-12",
+    end: "2027-06-13",
+    from: "19:40",
+    to: "07:35",
+    zone: "America/New_York",
+    endZone: "Europe/Lisbon",
+  },
+  {
+    title: "Lisbon apartment",
+    category: "lodging",
+    start: "2027-06-13",
+    end: "2027-06-17",
+    allDay: true,
+  },
+  { title: "Belém Tower", category: "sight", start: "2027-06-14", from: "10:00", to: "11:30" },
+  { title: "Time Out Market", category: "food", start: "2027-06-14", from: "13:00", to: "14:30" },
+  { title: "Sintra day tour", category: "tour", start: "2027-06-15", from: "09:00", to: "17:00" },
+  {
+    title: "Train → Porto",
+    category: "transport",
+    start: "2027-06-17",
+    from: "11:05",
+    to: "14:00",
+  },
+];
+
+let tripId = "";
+
+test.beforeEach(async ({ context }) => {
+  await signInAs(context);
+  tripId = await makeTrip("Portugal", "2027-06-12", "2027-06-21");
+  await addItems(tripId, PORTUGAL);
+});
+
+test.afterEach(async () => {
+  while (tripIds.length) await sql`delete from trip where id = ${tripIds.pop()!}`;
+});
+
+const plans = (page: Page | Locator, day: string) =>
+  page.getByRole("list", { name: `Plans for ${day}` });
+
+test("phone: one day at a time, the flight on both of its days", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "phone layout");
+  await page.goto(`/trips/${tripId}`);
+
+  // Before the trip it opens on the first day, in New York time for the flight.
+  await expect(page.getByRole("heading", { name: "Saturday, June 12" })).toBeVisible();
+  await expect(
+    page.getByText("New York time (EDT) today · Lisbon (WEST) from Jun 13"),
+  ).toBeVisible();
+  const sat = plans(page, "Saturday, June 12").getByRole("listitem");
+  await expect(sat).toHaveCount(1);
+  await expect(sat).toContainText("TAP TP 210 · JFK → LIS");
+  await expect(sat).toContainText("19:40 EDT → 07:35 WEST (+1)");
+
+  // Next day: the landing, and the stay begins.
+  await page.getByRole("button", { name: "Next day" }).click();
+  await expect(page.getByRole("heading", { name: "Sunday, June 13" })).toBeVisible();
+  await expect(page.getByText("Day 2 of 10 · times in Lisbon (WEST)")).toBeVisible();
+  await expect(plans(page, "Sunday, June 13")).toContainText("TAP TP 210");
+  await expect(page.getByRole("list", { name: "All day" })).toContainText(
+    "Lisbon apartmentJun 13–17 · night 1 of 4",
+  );
+
+  // Pick a day from the strip; the address remembers it.
+  await page.getByRole("button", { name: "Mon, Jun 14" }).click();
+  await expect(page.getByRole("heading", { name: "Monday, June 14" })).toBeVisible();
+  const mon = plans(page, "Monday, June 14").getByRole("listitem");
+  await expect(mon).toHaveCount(2);
+  await expect(mon.first()).toContainText("Belém Tower");
+  await expect(mon.first()).toContainText("10:00 – 11:30");
+  await expect(mon.last()).toContainText("Time Out Market");
+  await expect(page).toHaveURL(/day=2027-06-14/);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Monday, June 14" })).toBeVisible();
+
+  // A day with nothing timed says so.
+  await page.getByRole("button", { name: "Sun, Jun 20" }).click();
+  await expect(page.getByText("Nothing at set times this day.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Previous day" })).toBeEnabled();
+  await page.getByRole("button", { name: "Mon, Jun 21" }).click();
+  await expect(page.getByRole("button", { name: "Next day" })).toBeDisabled();
+});
+
+test("phone: swiping changes the day", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "phone layout");
+  await page.goto(`/trips/${tripId}?day=2027-06-14`);
+  await expect(page.getByRole("heading", { name: "Monday, June 14" })).toBeVisible();
+  const body = plans(page, "Monday, June 14");
+  const box = (await body.boundingBox())!;
+  const y = box.y + 40;
+  await page.evaluate(
+    ({ x1, x2, y }) => {
+      const target = document.elementFromPoint(x1, y)!;
+      const touch = (x: number) => new Touch({ identifier: 1, target, clientX: x, clientY: y });
+      target.dispatchEvent(
+        new TouchEvent("touchstart", {
+          bubbles: true,
+          touches: [touch(x1)],
+          changedTouches: [touch(x1)],
+        }),
+      );
+      target.dispatchEvent(
+        new TouchEvent("touchend", { bubbles: true, touches: [], changedTouches: [touch(x2)] }),
+      );
+    },
+    { x1: box.x + box.width - 20, x2: box.x + 20, y },
+  );
+  await expect(page.getByRole("heading", { name: "Tuesday, June 15" })).toBeVisible();
+});
+
+test("laptop: week, day and whole trip", async ({ page }, info) => {
+  test.skip(info.project.name !== "laptop", "laptop layout");
+  await page.goto(`/trips/${tripId}`);
+  const cal = page.getByRole("region", { name: "Calendar" });
+
+  await expect(cal.getByRole("heading", { name: "Jun 12 – 18" })).toBeVisible();
+  // Zones are named where they change: New York for the flight out, then Lisbon.
+  await expect(cal.getByText("New York · EDT")).toBeVisible();
+  await expect(cal.getByText("Lisbon · WEST")).toBeVisible();
+  await expect(cal.getByRole("list", { name: "All day" })).toContainText(
+    "Lisbon apartmentJun 13–17 · 4 nights",
+  );
+  await expect(plans(cal, "Saturday, June 12")).toContainText("19:40 EDT →");
+  await expect(plans(cal, "Sunday, June 13")).toContainText("→ 07:35 WEST");
+  await expect(plans(cal, "Tuesday, June 15")).toContainText("Sintra day tour09:00–17:00");
+  for (const d of ["Monday, June 14", "Thursday, June 17", "Friday, June 18"]) {
+    await expect(plans(cal, d)).toBeAttached();
+  }
+
+  await cal.getByRole("button", { name: "Next week" }).click();
+  await expect(cal.getByRole("heading", { name: "Jun 19 – 21" })).toBeVisible();
+  await expect(cal.getByRole("button", { name: "Next week" })).toBeDisabled();
+  await expect(cal.getByRole("list", { name: "All day" })).toHaveCount(0);
+
+  await cal.getByRole("button", { name: "Whole trip" }).click();
+  await expect(cal.getByRole("heading", { name: "Jun 12 – 21" })).toBeVisible();
+  await expect(cal.getByRole("list", { name: /^Plans for / })).toHaveCount(10);
+
+  await cal.getByRole("button", { name: "Day", exact: true }).click();
+  await expect(cal.getByRole("heading", { name: "Saturday, June 19" })).toBeVisible();
+  await cal.getByRole("button", { name: "Previous day" }).click();
+  await expect(cal.getByRole("heading", { name: "Friday, June 18" })).toBeVisible();
+});
+
+test("opens on today during a trip", async ({ page }, info) => {
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  const now = new Date();
+  const id = await makeTrip(
+    "Now",
+    iso(new Date(now.getTime() - 2 * 86_400_000)),
+    iso(new Date(now.getTime() + 2 * 86_400_000)),
+    "UTC",
+  );
+  await addItems(id, [
+    { title: "Lunch", category: "food", start: iso(now), from: "12:00", to: "13:00" },
+  ]);
+  await page.goto(`/trips/${id}`);
+  const today = new Intl.DateTimeFormat("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(now);
+  if (info.project.name === "laptop") {
+    // The week holding today is shown; Day narrows it to today.
+    await page.getByRole("button", { name: "Day", exact: true }).click();
+  }
+  await expect(page.getByRole("heading", { name: today }).filter({ visible: true })).toBeVisible();
+});
+
+test("a trip with no plans, or no dates, says what to do", async ({ page }) => {
+  const empty = await makeTrip("Empty", "2027-06-12", "2027-06-21");
+  await page.goto(`/trips/${empty}`);
+  await expect(page.getByRole("heading", { name: "No plans yet" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Go to Ideas" })).toHaveAttribute(
+    "href",
+    `/trips/${empty}/ideas`,
+  );
+
+  const [undated] = await sql`
+    insert into trip (title, year, time_zone) values (${`E2E Itinerary Undated ${Date.now()}`}, 2027, 'UTC')
+    returning id`;
+  tripIds.push(undated.id);
+  await page.goto(`/trips/${undated.id}`);
+  await expect(page.getByRole("heading", { name: "No dates yet" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Add dates" })).toHaveAttribute(
+    "href",
+    `/trips/${undated.id}/edit`,
+  );
+});
+
+test("a 3-week trip gets the compact day grid", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "phone layout");
+  const long = await makeTrip("Long", "2027-08-01", "2027-08-21");
+  await addItems(long, [
+    { title: "Fjord cruise", category: "tour", start: "2027-08-09", from: "09:00", to: "12:00" },
+  ]);
+  await page.goto(`/trips/${long}`);
+  const days = page.getByRole("group", { name: "Trip days" }).getByRole("button");
+  await expect(days).toHaveCount(21);
+  await expect(days.nth(20)).toHaveText("21");
+  await page.getByRole("button", { name: "Mon, Aug 9" }).click();
+  await expect(plans(page, "Monday, August 9")).toContainText("Fjord cruise");
+});
+
+test("itinerary has no WCAG A/AA violations", async ({ page }) => {
+  await page.goto(`/trips/${tripId}?day=2027-06-14`);
+  await expect(page.getByText("Belém Tower").filter({ visible: true }).first()).toBeVisible();
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+});
