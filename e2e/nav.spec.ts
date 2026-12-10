@@ -27,7 +27,7 @@ test("a year tab opens that year and becomes current", async ({ page }) => {
 test("settings is one tap away", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "App settings" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "App settings" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
 });
 
 test("add year rejects an out-of-range year without saving", async ({ page }) => {
