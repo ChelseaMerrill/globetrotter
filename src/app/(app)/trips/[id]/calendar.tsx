@@ -1,9 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+} from "react";
 import { Icon } from "@/components/icon";
 import { Segmented } from "@/components/overlays";
-import { IconButton, IdeaStatusPill } from "@/components/ui";
+import { Button, IconButton, IdeaStatusPill } from "@/components/ui";
 import { placeCategories } from "@/lib/categories";
 import { todayIn } from "@/lib/home";
 import {
@@ -26,6 +36,8 @@ import {
   type CalendarItem,
   type Segment,
 } from "@/lib/itinerary";
+import { slotTimes } from "@/lib/items";
+import { ItemSheet, type OpenIdea, type SheetTarget } from "./item-sheet";
 import s from "./itinerary.module.css";
 
 type Mode = "day" | "week" | "trip";
@@ -47,6 +59,9 @@ const tone = (item: CalendarItem) => {
   return { "--c": `var(--${t})`, "--ct": `var(--${t}-t)` } as CSSProperties;
 };
 
+/** Opens the add/edit sheet; provided by Calendar to every block, banner and slot. */
+const OpenSheet = createContext<(t: SheetTarget) => void>(() => {});
+
 /** The current time, ticking each minute; null until mounted so server and client agree. */
 function useNow() {
   const [now, setNow] = useState<Date | null>(null);
@@ -60,6 +75,8 @@ function useNow() {
 }
 
 export function Calendar({
+  tripId,
+  ideas,
   items,
   dates,
   tripDates,
@@ -67,6 +84,8 @@ export function Calendar({
   today,
   initial,
 }: {
+  tripId: string;
+  ideas: OpenIdea[];
   items: CalendarItem[];
   dates: string[];
   tripDates: [string, string];
@@ -75,36 +94,71 @@ export function Calendar({
   initial: string;
 }) {
   const [selected, setSelected] = useState(initial);
+  const [target, setTarget] = useState<SheetTarget | null>(null);
+  const close = useCallback(() => setTarget(null), []);
   const [mode, setMode] = useState<Mode>("week");
   const zones = useMemo(() => dayZones(items, dates, tripZone), [items, dates, tripZone]);
   const zoneOf = (date: string) => zones[dates.indexOf(date)] ?? tripZone;
 
-  // Keep the day in the address so a reload or shared link opens on it.
-  const firstRender = useRef(true);
-  useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
-    }
+  // Keep the day in the address so a reload or shared link opens on it. Done here,
+  // not in an effect, so revisiting the tab doesn't rewrite the address.
+  const choose = (date: string) => {
+    setSelected(date);
     const url = new URL(window.location.href);
-    url.searchParams.set("day", selected);
+    url.searchParams.set("day", date);
     window.history.replaceState(window.history.state, "", url);
-  }, [selected]);
+  };
 
   const move = (days: number) => {
     const i = dates.indexOf(selected) + days;
-    setSelected(dates[Math.min(dates.length - 1, Math.max(0, i))]);
+    choose(dates[Math.min(dates.length - 1, Math.max(0, i))]);
   };
 
+  const sheet = <ItemSheet tripId={tripId} target={target} ideas={ideas} onClose={close} />;
+  const addOn = (date: string) => setTarget({ kind: "add", date, zone: zoneOf(date) });
+
+  if (!items.length) {
+    return (
+      <>
+        <div className={s.empty}>
+          <div className={s.badge}>
+            <Icon name="calendar" size="xl" />
+          </div>
+          <h2 className="h2">No plans yet</h2>
+          <p className="muted" style={{ margin: 0, maxWidth: 290 }}>
+            {ideas.length
+              ? `You’ve saved ${ideas.length} ${ideas.length === 1 ? "idea" : "ideas"}. Schedule a few to start building your days.`
+              : "Add what you’ve booked or plan to do, and your days fill in here."}
+          </p>
+          {ideas.length > 0 ? (
+            <>
+              <Button style={{ marginTop: 6 }} onClick={() => addOn(selected)}>
+                Schedule an idea
+              </Button>
+              <Button variant="ghost" onClick={() => addOn(selected)}>
+                Or add an item
+              </Button>
+            </>
+          ) : (
+            <Button style={{ marginTop: 6 }} icon="plus" onClick={() => addOn(selected)}>
+              Add an item
+            </Button>
+          )}
+        </div>
+        {sheet}
+      </>
+    );
+  }
+
   return (
-    <>
+    <OpenSheet.Provider value={setTarget}>
       <PhoneDay
         items={items}
         dates={dates}
         tripDates={tripDates}
         today={today}
         selected={selected}
-        onSelect={setSelected}
+        onSelect={choose}
         onMove={move}
         zoneOf={zoneOf}
       />
@@ -119,7 +173,8 @@ export function Calendar({
         onMove={move}
         zoneOf={zoneOf}
       />
-    </>
+      {sheet}
+    </OpenSheet.Provider>
   );
 }
 
@@ -154,6 +209,7 @@ function PhoneDay({
   const segments = segmentsOn(items, selected);
   const [from, to] = dayHours(segments);
 
+  const open = useContext(OpenSheet);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const stripRef = useRef<HTMLDivElement>(null);
 
@@ -247,15 +303,22 @@ function PhoneDay({
         {banners.length > 0 && (
           <ul className={s.banners} aria-label="All day">
             {banners.map(({ item, label }) => (
-              <li key={item.id} className={s.banner} style={tone(item)}>
-                <span className={s.ink}>
-                  <Icon name={placeCategories[item.category].icon} size="s" />
-                </span>
-                <strong>{item.title}</strong>
-                <span className={`small sp ${s.soft}`}>{label}</span>
-                <span className={`tiny ${s.ink}`} style={{ fontWeight: 700 }}>
-                  ALL DAY
-                </span>
+              <li key={item.id}>
+                <button
+                  type="button"
+                  className={s.banner}
+                  style={tone(item)}
+                  onClick={() => open({ kind: "edit", item })}
+                >
+                  <span className={s.ink}>
+                    <Icon name={placeCategories[item.category].icon} size="s" />
+                  </span>
+                  <strong>{item.title}</strong>
+                  <span className={`small sp ${s.soft}`}>{label}</span>
+                  <span className={`tiny ${s.ink}`} style={{ fontWeight: 700 }}>
+                    ALL DAY
+                  </span>
+                </button>
               </li>
             ))}
           </ul>
@@ -275,6 +338,14 @@ function PhoneDay({
           <p className={`small muted ${s.free}`}>Nothing at set times this day.</p>
         )}
       </div>
+      <button
+        type="button"
+        className={`fab2 ${s.fab}`}
+        aria-label="Add itinerary item"
+        onClick={() => open({ kind: "add", date: selected, zone })}
+      >
+        <Icon name="plus" size="l" />
+      </button>
     </section>
   );
 }
@@ -302,6 +373,7 @@ function LaptopBoard({
   onMove: (n: number) => void;
   zoneOf: (d: string) => string;
 }) {
+  const open = useContext(OpenSheet);
   const shown = mode === "day" ? [selected] : mode === "week" ? weekOf(dates, selected) : dates;
   const columns = shown.map((d) => segmentsOn(items, d));
   const zones = shown.map(zoneOf);
@@ -355,6 +427,16 @@ function LaptopBoard({
             ]}
           />
         </div>
+        <Button
+          small
+          icon="plus"
+          onClick={() => {
+            const date = shown.includes(selected) ? selected : first;
+            open({ kind: "add", date, zone: zoneOf(date) });
+          }}
+        >
+          Add item
+        </Button>
       </div>
 
       <div className={s.board}>
@@ -392,20 +474,22 @@ function LaptopBoard({
                 {spans.map((b) => (
                   <li
                     key={b.item.id}
-                    className={s.span}
-                    style={{
-                      ...tone(b.item),
-                      gridColumn: `${b.from + 1} / span ${b.span}`,
-                      gridRow: b.row + 1,
-                    }}
+                    style={{ gridColumn: `${b.from + 1} / span ${b.span}`, gridRow: b.row + 1 }}
                   >
-                    <Icon name={placeCategories[b.item.category].icon} size="s" />
-                    <span style={{ color: "var(--ink)" }}>{b.item.title}</span>
-                    {b.label && (
-                      <span className="tiny" style={{ fontWeight: 600 }}>
-                        {b.label}
-                      </span>
-                    )}
+                    <button
+                      type="button"
+                      className={s.span}
+                      style={tone(b.item)}
+                      onClick={() => open({ kind: "edit", item: b.item })}
+                    >
+                      <Icon name={placeCategories[b.item.category].icon} size="s" />
+                      <span style={{ color: "var(--ink)" }}>{b.item.title}</span>
+                      {b.label && (
+                        <span className="tiny" style={{ fontWeight: 600 }}>
+                          {b.label}
+                        </span>
+                      )}
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -463,6 +547,14 @@ function TimeGrid({
   cols?: string;
 }) {
   const now = useNow();
+  const open = useContext(OpenSheet);
+  // Tapping empty space adds an item there (F11), starting at the half hour tapped.
+  const tapSlot = (e: MouseEvent<HTMLDivElement>, date: string, zone: string) => {
+    if ((e.target as HTMLElement).closest("button, a")) return;
+    const top = e.currentTarget.getBoundingClientRect().top;
+    const { start, end } = slotTimes(from * 60 + ((e.clientY - top) / hour) * 60);
+    open({ kind: "add", date, zone, start, end });
+  };
   const hours = Array.from({ length: to - from + 1 }, (_, i) => from + i);
   const y = (min: number) => ((min - from * 60) / 60) * hour;
   const height = (to - from) * hour;
@@ -482,7 +574,12 @@ function TimeGrid({
           const zone = zones[i];
           const nowMin = now && todayIn(zone, now) === d ? minutesIn(zone, now) : null;
           return (
-            <div key={d} className={s.col} data-today={d === today || undefined}>
+            <div
+              key={d}
+              className={s.col}
+              data-today={d === today || undefined}
+              onClick={(e) => tapSlot(e, d, zone)}
+            >
               {nowMin !== null && nowMin >= from * 60 && nowMin <= to * 60 && (
                 <div className={s.now} style={{ top: y(nowMin) }}>
                   {variant === "phone" && (
@@ -530,6 +627,8 @@ function Block({
   style: CSSProperties;
 }) {
   const { item } = seg;
+  const open = useContext(OpenSheet);
+  const edit = () => open({ kind: "edit", item });
   const cat = placeCategories[item.category];
   const tag = showZoneTag(seg, dayZone) ? zoneAbbr(seg.zone, seg.date) : null;
   // The phone shows the whole item's times; the laptop shows this day's piece.
@@ -537,41 +636,50 @@ function Block({
 
   if (variant === "laptop") {
     return (
-      <li className={`${s.block} ${s.blockL}`} style={{ ...style, ...tone(item) }}>
-        <span className={`row ${s.ink}`} style={{ gap: 4 }}>
-          <Icon name={cat.icon} size="s" />
-          {tag && (
-            <span className="tiny" style={{ fontWeight: 800 }}>
-              {tag}
-            </span>
-          )}
-        </span>
-        <strong className={s.blockTitle}>{item.title}</strong>
-        <span className="tiny num">{time}</span>
+      <li className={s.slot} style={style}>
+        <button
+          type="button"
+          className={`${s.block} ${s.blockL}`}
+          style={tone(item)}
+          onClick={edit}
+        >
+          <span className={`row ${s.ink}`} style={{ gap: 4 }}>
+            <Icon name={cat.icon} size="s" />
+            {tag && (
+              <span className="tiny" style={{ fontWeight: 800 }}>
+                {tag}
+              </span>
+            )}
+          </span>
+          <strong className={s.blockTitle}>{item.title}</strong>
+          <span className="tiny num">{time}</span>
+        </button>
       </li>
     );
   }
 
   return (
-    <li className={s.block} style={{ ...style, ...tone(item) }}>
-      <span className={s.ink} style={{ paddingTop: 1 }}>
-        <Icon name={cat.icon} size="s" />
-      </span>
-      <span className="col sp" style={{ gap: 1, minWidth: 0 }}>
-        <strong className={s.blockTitle}>{item.title}</strong>
-        <span className="small num">{time}</span>
-        {item.where && <span className={`small ${s.where}`}>{item.where}</span>}
-      </span>
-      {tag ? (
-        <span className={`st ${s.zoneTag}`}>{tag}</span>
-      ) : (
-        item.status &&
-        item.status !== "idea" && (
-          <span className={s.pill}>
-            <IdeaStatusPill status={item.status} />
-          </span>
-        )
-      )}
+    <li className={s.slot} style={style}>
+      <button type="button" className={s.block} style={tone(item)} onClick={edit}>
+        <span className={s.ink} style={{ paddingTop: 1 }}>
+          <Icon name={cat.icon} size="s" />
+        </span>
+        <span className="col sp" style={{ gap: 1, minWidth: 0 }}>
+          <strong className={s.blockTitle}>{item.title}</strong>
+          <span className="small num">{time}</span>
+          {item.where && <span className={`small ${s.where}`}>{item.where}</span>}
+        </span>
+        {tag ? (
+          <span className={`st ${s.zoneTag}`}>{tag}</span>
+        ) : (
+          item.status &&
+          item.status !== "idea" && (
+            <span className={s.pill}>
+              <IdeaStatusPill status={item.status} />
+            </span>
+          )
+        )}
+      </button>
     </li>
   );
 }

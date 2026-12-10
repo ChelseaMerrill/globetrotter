@@ -10,7 +10,10 @@ import { Calendar } from "./calendar";
 import styles from "./trip.module.css";
 import cal from "./itinerary.module.css";
 
-/** Itinerary (F11, F12, F15): a day grid on the phone, a week or whole-trip grid on laptop. */
+/**
+ * Itinerary (F11, F12, F15): a day grid on the phone, a week or whole-trip grid on laptop.
+ * Items are added by tapping an empty slot or the add button.
+ */
 export default function ItineraryPage({ params, searchParams }: PageProps<"/trips/[id]">) {
   return (
     <main className={`page ${styles.main} ${cal.main}`}>
@@ -40,24 +43,7 @@ async function Itinerary({ params, searchParams }: PageProps<"/trips/[id]">) {
     );
   }
 
-  const { items, ideaCount } = await getItinerary(id);
-  if (!items.length) {
-    return (
-      <Empty
-        title="No plans yet"
-        text={
-          ideaCount
-            ? `You’ve saved ${ideaCount} ${ideaCount === 1 ? "idea" : "ideas"}. Schedule a few to start building your days.`
-            : "Save a few ideas, then schedule them to start building your days."
-        }
-        action={
-          <ButtonLink href={`/trips/${id}/ideas`}>
-            {ideaCount ? "Schedule an idea" : "Go to Ideas"}
-          </ButtonLink>
-        }
-      />
-    );
-  }
+  const { items, ideas } = await getItinerary(id);
 
   // Cover the trip's dates, stretched to any item booked outside them.
   const tripEnd = trip.endDate ?? trip.startDate;
@@ -69,6 +55,8 @@ async function Itinerary({ params, searchParams }: PageProps<"/trips/[id]">) {
 
   return (
     <Calendar
+      tripId={id}
+      ideas={ideas}
       items={items}
       dates={dates}
       tripDates={[trip.startDate, tripEnd]}

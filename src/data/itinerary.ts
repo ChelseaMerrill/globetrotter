@@ -1,16 +1,20 @@
 import "server-only";
-import { asc, count, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireOwner } from "@/lib/auth-guard";
+import type { PlaceCategory } from "@/lib/categories";
 import type { CalendarItem } from "@/lib/itinerary";
 
 const hhmm = (t: string | null) => (t ? t.slice(0, 5) : null);
 
-/** A trip's itinerary items for the calendar, plus how many ideas could be scheduled. */
+/** Ideas not on the calendar yet, for "From your ideas" in the add sheet. */
+export type OpenIdea = { id: string; name: string; category: PlaceCategory };
+
+/** A trip's itinerary items for the calendar, plus the ideas that could be scheduled. */
 export async function getItinerary(tripId: string) {
   await requireOwner();
   const i = schema.itineraryItem;
-  const [rows, [ideas]] = await Promise.all([
+  const [rows, ideas] = await Promise.all([
     db()
       .select({
         id: i.id,
@@ -23,6 +27,8 @@ export async function getItinerary(tripId: string) {
         allDay: i.allDay,
         timeZone: i.timeZone,
         endTimeZone: i.endTimeZone,
+        notes: i.notes,
+        ideaId: i.ideaId,
         placeName: schema.place.name,
         placeAddress: schema.place.address,
         status: schema.idea.status,
@@ -32,7 +38,11 @@ export async function getItinerary(tripId: string) {
       .leftJoin(schema.idea, eq(schema.idea.id, i.ideaId))
       .where(eq(i.tripId, tripId))
       .orderBy(asc(i.startDate), asc(i.startTime), asc(i.title)),
-    db().select({ n: count() }).from(schema.idea).where(eq(schema.idea.tripId, tripId)),
+    db()
+      .select({ id: schema.idea.id, name: schema.idea.name, category: schema.idea.category })
+      .from(schema.idea)
+      .where(and(eq(schema.idea.tripId, tripId), eq(schema.idea.status, "idea")))
+      .orderBy(asc(schema.idea.name)),
   ]);
 
   const items: CalendarItem[] = rows.map(({ placeName, placeAddress, ...r }) => ({
@@ -41,5 +51,5 @@ export async function getItinerary(tripId: string) {
     endTime: hhmm(r.endTime),
     where: placeAddress ?? placeName,
   }));
-  return { items, ideaCount: ideas.n };
+  return { items, ideas: ideas as OpenIdea[] };
 }

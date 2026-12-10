@@ -26,6 +26,9 @@ export type CalendarItem = {
   /** Place address or name, for the third line. */
   where: string | null;
   status: IdeaStatus | null;
+  /** For the edit sheet. */
+  notes?: string | null;
+  ideaId?: string | null;
 };
 
 const DAY = 24 * 60;
