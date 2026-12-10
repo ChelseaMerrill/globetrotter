@@ -36,3 +36,14 @@ export async function deleteBlobs(pathnames: (string | null | undefined)[]) {
     console.error("Couldn't delete blobs", list, error);
   }
 }
+
+/** Stores a cost's receipt photo privately; returns its pathname. */
+export async function uploadReceipt(tripId: string, file: File): Promise<string> {
+  const ext = IMAGE_TYPES[file.type as keyof typeof IMAGE_TYPES];
+  const blob = await put(`trips/${tripId}/receipts/receipt.${ext}`, file, {
+    access: "private",
+    contentType: file.type,
+    addRandomSuffix: true,
+  });
+  return blob.pathname;
+}

@@ -114,8 +114,12 @@ export function ItemDetail({
             </Link>
           ))
         ) : (
-          <span className="small muted">None yet. Link this plan when you add its cost.</span>
+          <span className="small muted">None yet.</span>
         )}
+        <Link href={`/trips/${tripId}/costs/new?item=${item.id}`} className={`row ${s.extLink}`}>
+          <Icon name="plus" size="s" />
+          Add a cost for this
+        </Link>
       </Row>
 
       {item.ideaId && item.ideaName && (
