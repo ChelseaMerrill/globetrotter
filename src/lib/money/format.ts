@@ -28,3 +28,13 @@ export function parseMoney(input: string, currency: string): number | null {
   const minor = Number(m[1]) * 10 ** digits + Number((m[2] ?? "").padEnd(digits, "0") || 0);
   return Number.isSafeInteger(minor) ? minor : null;
 }
+
+/** Short totals for stats: 1490000 USD → "$14.9K". */
+export function formatMoneyCompact(minor: number, currency: string): string {
+  return new Intl.NumberFormat("en", {
+    style: "currency",
+    currency,
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(minor / 10 ** minorDigits(currency));
+}

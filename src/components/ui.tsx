@@ -121,13 +121,21 @@ export function IdeaStatusPill({ status }: { status: IdeaStatus }) {
   );
 }
 
-/** `day` adds "· Day N" to the in-progress pill. */
-export function TripStatusPill({ status, day }: { status: TripStatus; day?: number }) {
+/** `day` adds "· Day N" to the in-progress pill; `label` replaces the text ("In 13 days"). */
+export function TripStatusPill({
+  status,
+  day,
+  label,
+}: {
+  status: TripStatus;
+  day?: number;
+  label?: string;
+}) {
   const s = tripStatus[status];
   return (
     <span className={`st ${s.cls}`}>
-      {s.label}
-      {status === "now" && day ? ` · Day ${day}` : ""}
+      {label ?? s.label}
+      {!label && status === "now" && day ? ` · Day ${day}` : ""}
     </span>
   );
 }
@@ -353,6 +361,7 @@ export function PassportStamp({
   dashed,
   size = 100,
   rotate = -8,
+  onPhoto,
   style,
 }: {
   top: string;
@@ -363,12 +372,14 @@ export function PassportStamp({
   dashed?: boolean;
   size?: number;
   rotate?: number;
+  /** Lighter backing so the stamp reads on top of a cover photo. */
+  onPhoto?: boolean;
   style?: React.CSSProperties;
 }) {
   const rect = shape === "rect";
   return (
     <span
-      className="pstamp"
+      className={cx("pstamp", onPhoto && "on-photo")}
       aria-hidden="true"
       style={{
         width: size,
