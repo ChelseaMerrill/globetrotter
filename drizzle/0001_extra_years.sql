@@ -1,0 +1,1 @@
+ALTER TABLE "user_settings" ADD COLUMN "extra_years" integer[] DEFAULT '{}' NOT NULL;

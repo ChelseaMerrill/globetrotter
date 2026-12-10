@@ -1,0 +1,86 @@
+.shell {
+  min-height: 100dvh;
+  background: var(--paper);
+}
+
+/* Phone (P-Home): title + settings on top, years scroll sideways below. */
+.header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    "brand settings"
+    "nav nav";
+  align-items: center;
+  padding: 10px 10px 0 20px;
+  min-height: 60px;
+}
+
+.brand {
+  grid-area: brand;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.settings {
+  grid-area: settings;
+}
+
+.nav {
+  grid-area: nav;
+  margin: 6px -10px 0 -20px;
+  min-width: 0;
+}
+
+.tabs {
+  list-style: none;
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  padding: 2px 16px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tabs > li {
+  flex: none;
+  scroll-snap-align: start;
+}
+
+.tabs button.add,
+.tabs :global(.ynav.add) {
+  cursor: pointer;
+  color: var(--ink);
+}
+
+/* Laptop (L-Home): one header row, tabs inline and wrapping. */
+@media (min-width: 768px) {
+  .header {
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas: "brand nav settings";
+    gap: 16px;
+    padding: 12px 32px;
+    border-bottom: 1px solid var(--line);
+    background: #fbf6ec;
+  }
+
+  .brand {
+    margin-right: 12px;
+  }
+
+  .nav {
+    margin: 0;
+  }
+
+  .tabs {
+    padding: 0;
+    overflow: visible;
+    flex-wrap: wrap;
+  }
+}
