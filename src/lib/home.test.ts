@@ -26,7 +26,7 @@ describe("tripStatus", () => {
       label: "In 13 days",
     });
     expect(tripStatus(trip("a", "2026-12-10", "2026-12-12"), today).label).toBe("Tomorrow");
-    expect(tripStatus(trip("a", "2094-06-12", "2094-06-21"), today).label).toBe("In 24,656 days");
+    expect(tripStatus(trip("a", "2094-06-12", "2094-06-21"), today).label).toBe("In 24,657 days");
   });
 
   test("in progress shows the day", () => {
