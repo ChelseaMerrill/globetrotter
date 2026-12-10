@@ -66,6 +66,8 @@ const timestamps = {
 export const userSettings = pgTable("user_settings", {
   id: integer("id").primaryKey().default(1),
   homeCurrency: text("home_currency").notNull().default("USD"),
+  /** Years added with + that have no trips yet (shown as tabs). */
+  extraYears: integer("extra_years").array().notNull().default([]),
   ...timestamps,
 });
 

@@ -62,3 +62,18 @@ dialog.dialog::backdrop {
   white-space: nowrap;
   border: 0;
 }
+
+/* Page body under the app header; matches the header's edges (16px phone, 32px laptop). */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 8px 16px 32px;
+}
+@media (min-width: 768px) {
+  .page {
+    padding: 24px 32px 48px;
+  }
+}
