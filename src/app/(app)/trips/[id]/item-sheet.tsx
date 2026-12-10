@@ -7,7 +7,8 @@ import { Alert, Button, IconButton, Stamp, TextInput } from "@/components/ui";
 import { saveItem, type ItemState } from "@/app/trips/item-actions";
 import { placeCategories, type PlaceCategory } from "@/lib/categories";
 import { zoneAbbr, zoneCity, type CalendarItem } from "@/lib/itinerary";
-import { MAX_NOTES, MAX_TITLE } from "@/lib/items";
+import { MAX_CONFIRMATION, MAX_LINKS, MAX_NOTES, MAX_TITLE } from "@/lib/items";
+import { ItemDetail } from "./item-detail";
 import s from "./itinerary.module.css";
 
 export type OpenIdea = { id: string; name: string; category: PlaceCategory };
@@ -15,7 +16,8 @@ export type OpenIdea = { id: string; name: string; category: PlaceCategory };
 /** What the sheet opens with: a new item on a day (maybe at a tapped time), or an item to edit. */
 export type SheetTarget =
   | { kind: "add"; date: string; zone: string; start?: string; end?: string }
-  | { kind: "edit"; item: CalendarItem };
+  | { kind: "edit"; item: CalendarItem }
+  | { kind: "detail"; item: CalendarItem };
 
 const utc = (iso: string) => new Date(`${iso}T00:00:00Z`);
 const dayLabel = new Intl.DateTimeFormat("en-US", {
@@ -38,27 +40,44 @@ export function ItemSheet({
   target,
   ideas,
   onClose,
+  onEdit,
+  onSaved,
 }: {
   tripId: string;
   target: SheetTarget | null;
   ideas: OpenIdea[];
   onClose: () => void;
+  /** Detail → edit form. */
+  onEdit: (id: string) => void;
+  /** After saving an edit: back to the item's detail. */
+  onSaved: (id: string) => void;
 }) {
   const label = !target
     ? "Itinerary item"
     : target.kind === "add"
       ? `Add to ${dayLabel.format(utc(target.date))}`
-      : `Edit ${target.item.title}`;
+      : target.kind === "edit"
+        ? `Edit ${target.item.title}`
+        : target.item.title;
   return (
     <Sheet open={!!target} onClose={onClose} label={label}>
-      {target && (
+      {target?.kind === "detail" && (
+        <ItemDetail
+          key={target.item.id}
+          tripId={tripId}
+          item={target.item}
+          onEdit={() => onEdit(target.item.id)}
+          onClose={onClose}
+        />
+      )}
+      {target && target.kind !== "detail" && (
         <ItemForm
           key={target.kind === "edit" ? target.item.id : `${target.date}${target.start}`}
           tripId={tripId}
           target={target}
           title={label}
           ideas={ideas}
-          onDone={onClose}
+          onDone={target.kind === "edit" ? () => onSaved(target.item.id) : onClose}
         />
       )}
     </Sheet>
@@ -73,7 +92,7 @@ function ItemForm({
   onDone,
 }: {
   tripId: string;
-  target: SheetTarget;
+  target: Exclude<SheetTarget, { kind: "detail" }>;
   title: string;
   ideas: OpenIdea[];
   onDone: () => void;
@@ -106,6 +125,12 @@ function ItemForm({
     item?.endTime ?? (target.kind === "add" ? (target.end ?? "") : ""),
   );
   const [notes, setNotes] = useState(item?.notes ?? "");
+  const [confirmation, setConfirmation] = useState(item?.confirmationNo ?? "");
+  const [links, setLinks] = useState(
+    (item?.links ?? []).map((l, i) => ({ key: i, label: l.label, url: l.url })),
+  );
+  const setLink = (key: number, change: Partial<{ label: string; url: string }>) =>
+    setLinks((ls) => ls.map((l) => (l.key === key ? { ...l, ...change } : l)));
   const [zone, setZone] = useState(startZone);
   const [endZone, setEndZone] = useState(item?.endTimeZone ?? startZone);
   const zones = useSyncExternalStore(noSubscribe, allZones, noZones);
@@ -334,6 +359,68 @@ function ItemForm({
       )}
       {allDay && <input type="hidden" name="timeZone" value={zone} />}
       <FieldError id="item-zone" message={errors.timeZone ?? errors.endTimeZone} />
+
+      <div className="field">
+        <label htmlFor="item-confirmation">Confirmation number</label>
+        <TextInput
+          id="item-confirmation"
+          name="confirmationNo"
+          className="num"
+          maxLength={MAX_CONFIRMATION}
+          autoComplete="off"
+          placeholder="GYG-88213-PT"
+          value={confirmation}
+          onChange={(e) => setConfirmation(e.target.value)}
+          {...invalid("item-confirmation", errors.confirmationNo)}
+        />
+        <FieldError id="item-confirmation" message={errors.confirmationNo} />
+      </div>
+
+      <fieldset className={s.group}>
+        <legend className="flabel">Booking links</legend>
+        {links.map((l, i) => (
+          <div key={l.key} className={s.linkRow}>
+            <TextInput
+              name="linkLabel"
+              aria-label={`Link ${i + 1} name`}
+              placeholder="Manage booking"
+              maxLength={80}
+              value={l.label}
+              onChange={(e) => setLink(l.key, { label: e.target.value })}
+            />
+            <TextInput
+              name="linkUrl"
+              type="url"
+              inputMode="url"
+              aria-label={`Link ${i + 1} address`}
+              placeholder="https://…"
+              value={l.url}
+              onChange={(e) => setLink(l.key, { url: e.target.value })}
+            />
+            <IconButton
+              icon="close"
+              label={`Remove link ${i + 1}`}
+              onClick={() => setLinks((ls) => ls.filter((x) => x.key !== l.key))}
+            />
+          </div>
+        ))}
+        <FieldError id="item-links" message={errors.links} />
+        {links.length < MAX_LINKS && (
+          <Button
+            variant="ghost"
+            small
+            icon="link"
+            onClick={() =>
+              setLinks((ls) => [
+                ...ls,
+                { key: Math.max(-1, ...ls.map((x) => x.key)) + 1, label: "", url: "" },
+              ])
+            }
+          >
+            Add a link
+          </Button>
+        )}
+      </fieldset>
 
       <div className="field">
         <label htmlFor="item-notes">Notes</label>

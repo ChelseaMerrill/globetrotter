@@ -26,9 +26,34 @@ export type CalendarItem = {
   /** Place address or name, for the third line. */
   where: string | null;
   status: IdeaStatus | null;
-  /** For the edit sheet. */
+  /** For the detail and edit sheets. */
   notes?: string | null;
   ideaId?: string | null;
+  ideaName?: string | null;
+  confirmationNo?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+  links?: { label: string; url: string }[];
+  attachments?: ItemAttachment[];
+  costs?: ItemCost[];
+};
+
+export type ItemAttachment = {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  size: number;
+  /** App URL of the private file. */
+  url: string;
+};
+
+export type ItemCost = {
+  id: string;
+  description: string;
+  amountHome: number;
+  homeCurrency: string;
+  paidBy: string;
+  people: number;
 };
 
 const DAY = 24 * 60;
@@ -378,4 +403,33 @@ export function dayHours(segments: Segment[]): [number, number] {
   const last = Math.max(...segments.map((s) => s.end));
   const from = Math.max(0, Math.min(16, Math.floor(first / 60) - 2));
   return [from, Math.min(24, Math.max(Math.ceil(last / 60), from + 8))];
+}
+
+/**
+ * The detail sheet's "when" line (P-ItemDetail): "Tue, Jun 15 · 09:00 – 17:00 · Lisbon time",
+ * "Sat, Jun 12 · 19:40 EDT → Sun, Jun 13 · 07:35 WEST", "Sun, Jun 13 – Thu, Jun 17 · All day".
+ */
+export function whenText(item: CalendarItem): string {
+  const day = (iso: string) =>
+    new Intl.DateTimeFormat("en-US", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(`${iso}T00:00:00Z`));
+  const multi = item.endDate > item.startDate;
+  if (isBanner(item) && !(item.category === "lodging" && item.startTime)) {
+    return `${multi ? `${day(item.startDate)} – ${day(item.endDate)}` : day(item.startDate)} · All day`;
+  }
+  const start = fromMinutes(toMinutes(item.startTime!));
+  const end = item.endTime ? fromMinutes(toMinutes(item.endTime)) : null;
+  if (crossesZones(item) || multi) {
+    const tag = (zone: string, date: string) =>
+      crossesZones(item) ? ` ${zoneAbbr(zone, date)}` : "";
+    const from = `${day(item.startDate)} · ${start}${tag(item.timeZone, item.startDate)}`;
+    if (!end) return `${from} – ${day(item.endDate)}`;
+    return `${from} → ${day(item.endDate)} · ${end}${tag(endZone(item), item.endDate)}`;
+  }
+  const time = end ? `${start} – ${end}` : start;
+  return `${day(item.startDate)} · ${time} · ${zoneCity(item.timeZone)} time`;
 }

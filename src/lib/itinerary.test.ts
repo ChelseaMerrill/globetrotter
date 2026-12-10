@@ -15,6 +15,7 @@ import {
   segmentsOn,
   showZoneTag,
   weekOf,
+  whenText,
   zoneAbbr,
   zoneCity,
   type CalendarItem,
@@ -271,5 +272,36 @@ describe("zones and navigation", () => {
     const dates = eachDate("2027-08-01", "2027-08-21");
     expect(dates).toHaveLength(21);
     expect(weekOf(dates, "2027-08-21")[0]).toBe("2027-08-15");
+  });
+});
+
+describe("whenText", () => {
+  test("one day, in the zone's city", () => {
+    expect(
+      whenText(
+        item({
+          startDate: "2027-06-15",
+          endDate: "2027-06-15",
+          startTime: "09:00",
+          endTime: "17:00",
+        }),
+      ),
+    ).toBe("Tue, Jun 15 · 09:00 – 17:00 · Lisbon time");
+  });
+  test("a flight across zones and days", () => {
+    expect(whenText(flight)).toBe("Sat, Jun 12 · 19:40 EDT → Sun, Jun 13 · 07:35 WEST");
+  });
+  test("all day, and a stay with check-in times", () => {
+    expect(whenText(item({ allDay: true, startDate: "2027-06-13", endDate: "2027-06-17" }))).toBe(
+      "Sun, Jun 13 – Thu, Jun 17 · All day",
+    );
+    const stay = item({
+      category: "lodging",
+      startDate: "2027-06-13",
+      endDate: "2027-06-17",
+      startTime: "15:00",
+      endTime: "11:00",
+    });
+    expect(whenText(stay)).toBe("Sun, Jun 13 · 15:00 → Thu, Jun 17 · 11:00");
   });
 });

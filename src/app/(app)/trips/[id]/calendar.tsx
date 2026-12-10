@@ -59,8 +59,11 @@ const tone = (item: CalendarItem) => {
   return { "--c": `var(--${t})`, "--ct": `var(--${t}-t)` } as CSSProperties;
 };
 
-/** Opens the add/edit sheet; provided by Calendar to every block, banner and slot. */
-const OpenSheet = createContext<(t: SheetTarget) => void>(() => {});
+/** What the sheet shows; items are looked up by id so they stay fresh after a save. */
+type Open = Extract<SheetTarget, { kind: "add" }> | { kind: "edit" | "detail"; id: string };
+
+/** Opens the sheet; provided by Calendar to every block, banner and slot. */
+const OpenSheet = createContext<(t: Open) => void>(() => {});
 
 /** The current time, ticking each minute; null until mounted so server and client agree. */
 function useNow() {
@@ -94,8 +97,15 @@ export function Calendar({
   initial: string;
 }) {
   const [selected, setSelected] = useState(initial);
-  const [target, setTarget] = useState<SheetTarget | null>(null);
+  const [target, setTarget] = useState<Open | null>(null);
   const close = useCallback(() => setTarget(null), []);
+  const showDetail = useCallback((id: string) => setTarget({ kind: "detail", id }), []);
+  const showEdit = useCallback((id: string) => setTarget({ kind: "edit", id }), []);
+  const resolved = useMemo((): SheetTarget | null => {
+    if (!target || target.kind === "add") return target;
+    const item = items.find((i) => i.id === target.id);
+    return item ? { kind: target.kind, item } : null;
+  }, [target, items]);
   const [mode, setMode] = useState<Mode>("week");
   const zones = useMemo(() => dayZones(items, dates, tripZone), [items, dates, tripZone]);
   const zoneOf = (date: string) => zones[dates.indexOf(date)] ?? tripZone;
@@ -114,7 +124,16 @@ export function Calendar({
     choose(dates[Math.min(dates.length - 1, Math.max(0, i))]);
   };
 
-  const sheet = <ItemSheet tripId={tripId} target={target} ideas={ideas} onClose={close} />;
+  const sheet = (
+    <ItemSheet
+      tripId={tripId}
+      target={resolved}
+      ideas={ideas}
+      onClose={close}
+      onEdit={showEdit}
+      onSaved={showDetail}
+    />
+  );
   const addOn = (date: string) => setTarget({ kind: "add", date, zone: zoneOf(date) });
 
   if (!items.length) {
@@ -308,7 +327,7 @@ function PhoneDay({
                   type="button"
                   className={s.banner}
                   style={tone(item)}
-                  onClick={() => open({ kind: "edit", item })}
+                  onClick={() => open({ kind: "detail", id: item.id })}
                 >
                   <span className={s.ink}>
                     <Icon name={placeCategories[item.category].icon} size="s" />
@@ -480,7 +499,7 @@ function LaptopBoard({
                       type="button"
                       className={s.span}
                       style={tone(b.item)}
-                      onClick={() => open({ kind: "edit", item: b.item })}
+                      onClick={() => open({ kind: "detail", id: b.item.id })}
                     >
                       <Icon name={placeCategories[b.item.category].icon} size="s" />
                       <span style={{ color: "var(--ink)" }}>{b.item.title}</span>
@@ -628,7 +647,7 @@ function Block({
 }) {
   const { item } = seg;
   const open = useContext(OpenSheet);
-  const edit = () => open({ kind: "edit", item });
+  const edit = () => open({ kind: "detail", id: item.id });
   const cat = placeCategories[item.category];
   const tag = showZoneTag(seg, dayZone) ? zoneAbbr(seg.zone, seg.date) : null;
   // The phone shows the whole item's times; the laptop shows this day's piece.

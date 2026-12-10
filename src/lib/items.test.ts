@@ -1,5 +1,14 @@
 import { describe, expect, test } from "vitest";
-import { parseItemInput, slotTimes, type ItemInput } from "./items";
+import {
+  attachmentInfo,
+  checkAttachment,
+  navigateUrl,
+  parseItemInput,
+  parseLinks,
+  safeFileName,
+  slotTimes,
+  type ItemInput,
+} from "./items";
 
 const raw = (more: Partial<ItemInput> = {}): ItemInput => ({
   title: "Belém Tower",
@@ -94,5 +103,48 @@ describe("slotTimes", () => {
     expect(slotTimes(10 * 60 + 47)).toEqual({ start: "10:30", end: "11:30" });
     expect(slotTimes(0)).toEqual({ start: "00:00", end: "01:00" });
     expect(slotTimes(23 * 60 + 50)).toEqual({ start: "23:30", end: "00:00" });
+  });
+});
+
+describe("booking details", () => {
+  test("links: https added, labels default to the site, blanks skipped", () => {
+    expect(
+      parseLinks(
+        ["Manage booking", "", ""],
+        ["getyourguide.com/b/88213", "https://www.tap.pt/x", ""],
+      ),
+    ).toEqual({
+      ok: true,
+      value: [
+        { label: "Manage booking", url: "https://getyourguide.com/b/88213" },
+        { label: "tap.pt", url: "https://www.tap.pt/x" },
+      ],
+    });
+    expect(parseLinks(["Tickets"], [""])).toEqual({
+      ok: false,
+      error: "Add the web address for “Tickets”.",
+    });
+    expect(parseLinks([""], ["javascript:alert(1)"]).ok).toBe(false);
+    expect(parseLinks([""], ["http://exa mple"]).ok).toBe(false);
+  });
+
+  test("navigate by coordinates, else by name", () => {
+    expect(navigateUrl({ lat: 38.69, lng: -9.21, query: "Belém Tower" })).toBe(
+      "https://www.google.com/maps/dir/?api=1&destination=38.69%2C-9.21",
+    );
+    expect(navigateUrl({ query: "Belém Tower, Lisbon" })).toBe(
+      "https://www.google.com/maps/dir/?api=1&destination=Bel%C3%A9m%20Tower%2C%20Lisbon",
+    );
+  });
+
+  test("attachments: PDFs and photos up to 4 MB", () => {
+    expect(checkAttachment({ type: "application/pdf", size: 240 * 1024 })).toBeNull();
+    expect(checkAttachment({ type: "text/html", size: 10 })).toMatch(/PDF or a photo/);
+    expect(checkAttachment({ type: "image/png", size: 5 * 1024 * 1024 })).toMatch(/too large/);
+    expect(attachmentInfo("application/pdf", 240 * 1024)).toBe("PDF · 240 KB");
+    expect(attachmentInfo("image/jpeg", 2.5 * 1024 * 1024)).toBe("JPEG · 2.5 MB");
+    expect(safeFileName("Sintra tickets (1).pdf")).toBe("Sintra-tickets-1.pdf");
+    expect(safeFileName("../../etc/passwd")).toBe("etcpasswd");
+    expect(safeFileName("票.pdf")).toBe("pdf");
   });
 });

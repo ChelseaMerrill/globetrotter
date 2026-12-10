@@ -33,7 +33,8 @@ export function Sheet({
       ref={ref}
       className="sheet"
       aria-label={label}
-      onClose={onClose}
+      // React passes a nested dialog's close up the tree; only react to our own.
+      onClose={(e) => e.target === e.currentTarget && onClose()}
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
       <span className="grab" aria-hidden="true" />
@@ -56,7 +57,12 @@ export function Dialog({
   const ref = useModal(open);
   const titleId = useId();
   return (
-    <dialog ref={ref} className="dialog" aria-labelledby={titleId} onClose={onClose}>
+    <dialog
+      ref={ref}
+      className="dialog"
+      aria-labelledby={titleId}
+      onClose={(e) => e.target === e.currentTarget && onClose()}
+    >
       <h2 id={titleId} className="h2">
         {title}
       </h2>

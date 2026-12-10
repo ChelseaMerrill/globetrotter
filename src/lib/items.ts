@@ -116,3 +116,88 @@ export function slotTimes(minutes: number): { start: string; end: string } {
     `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
   return { start: hhmm(start), end: end === 24 * 60 - 1 ? "00:00" : hhmm(end) };
 }
+
+/* ---------- Booking details (F13) ---------- */
+
+export type ItemLink = { label: string; url: string };
+export const MAX_LINKS = 10;
+export const MAX_CONFIRMATION = 80;
+
+/**
+ * Booking links from paired label/URL boxes. Blank rows are skipped; a missing
+ * "https://" is added; a missing label becomes the site's name.
+ */
+export function parseLinks(
+  labels: string[],
+  urls: string[],
+): { ok: true; value: ItemLink[] } | { ok: false; error: string } {
+  const out: ItemLink[] = [];
+  for (let i = 0; i < Math.max(labels.length, urls.length); i++) {
+    const label = (labels[i] ?? "").trim();
+    let url = (urls[i] ?? "").trim();
+    if (!url) {
+      if (label) return { ok: false, error: `Add the web address for “${label}”.` };
+      continue;
+    }
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) url = `https://${url}`;
+    let parsed: URL;
+    try {
+      parsed = new URL(url);
+    } catch {
+      return { ok: false, error: `“${urls[i].trim()}” isn’t a web address.` };
+    }
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return { ok: false, error: "Links must start with https:// or http://." };
+    }
+    out.push({
+      label: label.slice(0, 80) || parsed.hostname.replace(/^www\./, ""),
+      url: parsed.href,
+    });
+  }
+  if (out.length > MAX_LINKS) return { ok: false, error: `Up to ${MAX_LINKS} links.` };
+  return { ok: true, value: out };
+}
+
+/** Google Maps directions to the place: by coordinates when known, else by name or address. */
+export function navigateUrl(place: { lat?: number | null; lng?: number | null; query: string }) {
+  const destination =
+    place.lat != null && place.lng != null ? `${place.lat},${place.lng}` : place.query;
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
+}
+
+/* ---------- Attachments (F14) ---------- */
+
+export const ATTACHMENT_TYPES = {
+  "application/pdf": "PDF",
+  "image/jpeg": "JPEG",
+  "image/png": "PNG",
+  "image/webp": "WebP",
+} as const;
+/** Server Action bodies are capped at 4 MB (next.config.ts). */
+export const MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024 - 64 * 1024;
+
+export function checkAttachment(file: { type: string; size: number }): string | null {
+  if (!(file.type in ATTACHMENT_TYPES)) return "Attach a PDF or a photo (JPEG, PNG or WebP).";
+  if (file.size === 0) return "That file is empty.";
+  if (file.size > MAX_ATTACHMENT_BYTES) return "That file is too large (4 MB at most).";
+  return null;
+}
+
+/** "PDF · 240 KB". */
+export function attachmentInfo(mimeType: string, size: number): string {
+  const kind = ATTACHMENT_TYPES[mimeType as keyof typeof ATTACHMENT_TYPES] ?? "File";
+  const kb = size / 1024;
+  const amount = kb < 1000 ? `${Math.max(1, Math.round(kb))} KB` : `${(kb / 1024).toFixed(1)} MB`;
+  return `${kind} · ${amount}`;
+}
+
+/** A file name safe to store and to send back in Content-Disposition. */
+export function safeFileName(name: string): string {
+  const clean = name
+    .normalize("NFKD")
+    .replace(/[^\w.\- ]+/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/^[.-]+/, "")
+    .slice(-100);
+  return clean || "file";
+}

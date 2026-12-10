@@ -260,12 +260,20 @@ test("phone: add an item with the button, then edit it", async ({ page }, info) 
   await expect(mon.first()).toContainText("Pastéis de Belém08:00 – 09:00");
 
   await mon.first().getByRole("button").click();
+  await page
+    .getByRole("dialog", { name: "Pastéis de Belém" })
+    .getByRole("button", { name: "Edit", exact: true })
+    .first()
+    .click();
   const edit = page.getByRole("dialog", { name: "Edit Pastéis de Belém" });
   await expect(edit.getByLabel("Notes")).toHaveValue("Get there before the line");
   await expect(edit.getByRole("radio", { name: "Restaurant" })).toBeChecked();
   await edit.getByLabel("Ends", { exact: true }).fill("09:30");
   await edit.getByRole("button", { name: "Save changes" }).click();
-  await expect(edit).toBeHidden();
+  // Saving returns to the item's detail.
+  const detail = page.getByRole("dialog", { name: "Pastéis de Belém" });
+  await expect(detail.getByText("Mon, Jun 14 · 08:00 – 09:30 · Lisbon time")).toBeVisible();
+  await detail.getByRole("button", { name: "Close" }).click();
   await expect(mon.first()).toContainText("08:00 – 09:30");
 });
 
@@ -340,6 +348,128 @@ test("laptop: tap an empty slot; add a flight and a stay", async ({ page }, info
   await expect(cal.getByRole("list", { name: "All day" })).toContainText(
     "Porto flatJun 19–21 · 2 nights",
   );
+});
+
+// Flow 4: Itinerary item → confirmation number and booking link → attach a PDF → see its cost.
+test("book something: confirmation, link, attachment, cost, delete", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const [sintra] =
+    await sql`select id from itinerary_item where trip_id = ${tripId} and title = 'Sintra day tour'`;
+  const [idea] = await sql`
+    insert into idea (trip_id, name, category, status) values (${tripId}, 'Sintra day tour', 'tour', 'booked')
+    returning id`;
+  await sql`update itinerary_item set idea_id = ${idea.id} where id = ${sintra.id}`;
+  const people = [];
+  for (const name of ["Alex", "Priya"]) {
+    const [t] =
+      await sql`insert into traveler (trip_id, name) values (${tripId}, ${name}) returning id`;
+    people.push(t.id);
+  }
+  const [me] = await sql`select id from traveler where trip_id = ${tripId} and is_me`;
+  const [cost] = await sql`
+    insert into cost (trip_id, item_id, date, description, category, amount_home, home_currency,
+      amount_orig, currency_orig, fx_rate, paid_by, split_method)
+    values (${tripId}, ${sintra.id}, '2027-06-15', 'Sintra tour', 'tours', 28210, 'USD', 26000, 'EUR',
+      1.085, ${people[0]}, 'equal') returning id`;
+  await sql`
+    insert into cost_share (cost_id, traveler_id, amount_home, amount_orig)
+    values (${cost.id}, ${me.id}, 9404, 8667), (${cost.id}, ${people[0]}, 9403, 8667),
+      (${cost.id}, ${people[1]}, 9403, 8666)`;
+
+  await page.goto(`/trips/${tripId}?day=2027-06-15`);
+  await page
+    .getByRole("button", { name: /^Sintra day tour/ })
+    .filter({ visible: true })
+    .click();
+  const detail = page.getByRole("dialog", { name: "Sintra day tour", exact: true });
+  await expect(detail.getByText("Tue, Jun 15 · 09:00 – 17:00 · Lisbon time")).toBeVisible();
+  await expect(detail.getByText("Booked")).toBeVisible();
+  await expect(
+    detail.getByRole("link", { name: /\$282\.10 · paid by Alex · split 3 ways/ }),
+  ).toBeVisible();
+  await expect(detail.getByRole("link", { name: "Sintra day tour", exact: true })).toHaveAttribute(
+    "href",
+    `/trips/${tripId}/ideas`,
+  );
+  await expect(
+    detail.getByRole("link", { name: "Navigate to Sintra day tour in Google Maps" }),
+  ).toHaveAttribute(
+    "href",
+    "https://www.google.com/maps/dir/?api=1&destination=Sintra%20day%20tour",
+  );
+
+  // Confirmation number and a booking link, through Edit.
+  await detail.getByRole("button", { name: "Edit", exact: true }).first().click();
+  const edit = page.getByRole("dialog", { name: "Edit Sintra day tour" });
+  await edit.getByLabel("Confirmation number").fill("GYG-88213-PT");
+  await edit.getByRole("button", { name: "Add a link" }).click();
+  await edit.getByLabel("Link 1 name").fill("Manage booking");
+  await edit.getByRole("button", { name: "Save changes" }).click();
+  await expect(edit.getByText("Add the web address for “Manage booking”.")).toBeVisible();
+  await edit.getByLabel("Link 1 address").fill("getyourguide.com/b/88213");
+  await edit.getByRole("button", { name: "Save changes" }).click();
+  await expect(detail.getByText("GYG-88213-PT")).toBeVisible();
+  await expect(detail.getByRole("link", { name: "Manage booking" })).toHaveAttribute(
+    "href",
+    "https://getyourguide.com/b/88213",
+  );
+  await detail.getByRole("button", { name: "Copy confirmation number" }).click();
+  await expect(detail.getByRole("status").filter({ hasText: "Copied" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("GYG-88213-PT");
+
+  // Attach a PDF ticket: listed, viewable and downloadable by the owner.
+  const pdf = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n");
+  await detail.getByLabel("Attachment file").setInputFiles({
+    name: "Sintra tickets.pdf",
+    mimeType: "application/pdf",
+    buffer: pdf,
+  });
+  const files = detail.getByRole("list", { name: "Attachments" }).getByRole("listitem");
+  await expect(files).toHaveCount(1, { timeout: 15_000 });
+  await expect(files).toContainText("Sintra-tickets.pdfPDF · 1 KB");
+  const view = await files
+    .getByRole("link", { name: /^Sintra-tickets\.pdf PDF/ })
+    .getAttribute("href");
+  let res = await page.request.get(view!);
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toBe("application/pdf");
+  expect(res.headers()["content-disposition"]).toBe('inline; filename="Sintra-tickets.pdf"');
+  const down = await files
+    .getByRole("link", { name: "Download Sintra-tickets.pdf" })
+    .getAttribute("href");
+  res = await page.request.get(down!);
+  expect(res.headers()["content-disposition"]).toBe('attachment; filename="Sintra-tickets.pdf"');
+  // Not for anyone else.
+  const stranger = await page.context().browser()!.newContext();
+  // Signed out: redirected to sign in, never the file.
+  const theirs = await stranger.request.get(new URL(view!, page.url()).href, { maxRedirects: 0 });
+  expect(theirs.status()).not.toBe(200);
+  expect(theirs.headers()["content-type"] ?? "").not.toContain("pdf");
+  await stranger.close();
+
+  await files.getByRole("button", { name: "Remove Sintra-tickets.pdf" }).click();
+  await page
+    .getByRole("dialog", { name: "Remove Sintra-tickets.pdf?" })
+    .getByRole("button", { name: "Remove" })
+    .click();
+  await expect(files).toHaveCount(0);
+
+  // Delete the item: it leaves the calendar; the cost stays, unlinked; the booked idea stays booked.
+  await detail.getByRole("button", { name: "Delete item" }).click();
+  const confirm = page.getByRole("dialog", { name: "Delete Sintra day tour?" });
+  await expect(confirm).toContainText("1 link go too");
+  await confirm.getByRole("button", { name: "Delete" }).click();
+  await expect(detail).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: /^Sintra day tour/ }).filter({ visible: true }),
+  ).toHaveCount(0);
+  const [after] = await sql`select item_id from cost where id = ${cost.id}`;
+  expect(after.item_id).toBeNull();
+  const [ideaAfter] = await sql`select status from idea where id = ${idea.id}`;
+  expect(ideaAfter.status).toBe("booked");
+  const left =
+    await sql`select count(*)::int as n from attachment a join itinerary_item i on i.id = a.item_id where i.trip_id = ${tripId}`;
+  expect(left[0].n).toBe(0);
 });
 
 test("a 3-week trip gets the compact day grid", async ({ page }, info) => {

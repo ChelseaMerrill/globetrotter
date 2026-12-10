@@ -5,10 +5,13 @@ import { revalidatePath } from "next/cache";
 import { db, schema } from "@/db";
 import { isTripId } from "@/data/trips";
 import { assertOwner } from "@/lib/auth-guard";
-import { parseItemInput, type ItemErrors } from "@/lib/items";
+import { MAX_CONFIRMATION, parseItemInput, parseLinks, type ItemErrors } from "@/lib/items";
 
 /** Result of saving an item; `done` changes on each success so the sheet can close. */
-export type ItemState = { errors?: ItemErrors & { form?: string }; done?: number };
+export type ItemState = {
+  errors?: ItemErrors & { form?: string; links?: string; confirmationNo?: string };
+  done?: number;
+};
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? "");
 
@@ -40,9 +43,25 @@ export async function saveItem(
     notes: text(form, "notes"),
     ideaId: text(form, "ideaId"),
   });
-  if (!parsed.ok) return { errors: parsed.errors };
+  const links = parseLinks(
+    form.getAll("linkLabel").map(String),
+    form.getAll("linkUrl").map(String),
+  );
+  const confirmationNo = text(form, "confirmationNo").trim();
+  const extra = {
+    ...(links.ok ? {} : { links: links.error }),
+    ...(confirmationNo.length > MAX_CONFIRMATION
+      ? { confirmationNo: `Keep it under ${MAX_CONFIRMATION} characters.` }
+      : {}),
+  };
+  if (!parsed.ok || !links.ok || Object.keys(extra).length) {
+    return { errors: { ...(parsed.ok ? {} : parsed.errors), ...extra } };
+  }
 
-  const { ideaId, ...fields } = parsed.value;
+  const { ideaId, ...rest } = parsed.value;
+  const fields = { ...rest, confirmationNo: confirmationNo || null };
+  const linkRows = (id: string) =>
+    links.value.map((l, i) => ({ itemId: id, label: l.label, url: l.url, sortOrder: i }));
   try {
     const [trip] = await db()
       .select({ id: schema.trip.id })
@@ -62,10 +81,12 @@ export async function saveItem(
     }
 
     if (itemId === null) {
+      const id = crypto.randomUUID();
       await db().batch([
         db()
           .insert(schema.itineraryItem)
-          .values({ tripId, ...fields, ideaId: idea?.id ?? null }),
+          .values({ id, tripId, ...fields, ideaId: idea?.id ?? null }),
+        ...(links.value.length ? [db().insert(schema.itemLink).values(linkRows(id))] : []),
         ...(idea?.status === "idea"
           ? [
               db()
@@ -76,12 +97,21 @@ export async function saveItem(
           : []),
       ]);
     } else {
-      const updated = await db()
-        .update(schema.itineraryItem)
-        .set({ ...fields, updatedAt: new Date() })
+      const [exists] = await db()
+        .select({ id: schema.itineraryItem.id })
+        .from(schema.itineraryItem)
         .where(and(eq(schema.itineraryItem.id, itemId), eq(schema.itineraryItem.tripId, tripId)))
-        .returning({ id: schema.itineraryItem.id });
-      if (!updated.length) return { errors: { form: "That item is gone." } };
+        .limit(1);
+      if (!exists) return { errors: { form: "That item is gone." } };
+      // Links are replaced as a set, in one transaction with the item.
+      await db().batch([
+        db()
+          .update(schema.itineraryItem)
+          .set({ ...fields, updatedAt: new Date() })
+          .where(eq(schema.itineraryItem.id, itemId)),
+        db().delete(schema.itemLink).where(eq(schema.itemLink.itemId, itemId)),
+        ...(links.value.length ? [db().insert(schema.itemLink).values(linkRows(itemId))] : []),
+      ]);
     }
   } catch (error) {
     console.error("saveItem failed", error);
