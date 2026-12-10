@@ -107,3 +107,32 @@ export function tripLengthText(startDate: string, endDate: string): string | nul
   const days = Math.round((Date.parse(endDate) - Date.parse(startDate)) / 86_400_000) + 1;
   return `${days} ${days === 1 ? "day" : "days"} · will be filed under ${startDate.slice(0, 4)}`;
 }
+
+/**
+ * A traveler's name when adding or renaming (F31): trimmed, 1–40 characters,
+ * not "Me" and not another traveler's name on the trip (any case).
+ */
+export function checkTravelerName(
+  raw: string,
+  otherNames: string[],
+): { ok: true; name: string } | { ok: false; error: string } {
+  const name = raw.trim().replace(/\s+/g, " ");
+  if (!name) return { ok: false, error: "Enter a name." };
+  if (name.length > 40) return { ok: false, error: "Keep names under 40 characters." };
+  const taken = ["Me", ...otherNames].some((n) => n.toLowerCase() === name.toLowerCase());
+  if (taken) return { ok: false, error: `${name} is already on this trip.` };
+  return { ok: true, name };
+}
+
+/** Why a traveler can't be removed, or null when they can. Money they're part of stays exact. */
+export function removalBlocker(
+  name: string,
+  usage: { costs: number; payments: number } | undefined,
+): string | null {
+  if (!usage || (usage.costs === 0 && usage.payments === 0)) return null;
+  const parts = [
+    usage.costs && `${usage.costs} ${usage.costs === 1 ? "cost" : "costs"}`,
+    usage.payments && `${usage.payments} ${usage.payments === 1 ? "payment" : "payments"}`,
+  ].filter(Boolean);
+  return `${name} is on ${parts.join(" and ")}. Take them off those first, so balances stay right.`;
+}

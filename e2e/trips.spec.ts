@@ -140,6 +140,19 @@ test("a cover photo is stored privately and shown on the trip", async ({ page, b
   expect(res.status()).not.toBe(200);
   await stranger.close();
 
+  // Removing the cover in Edit trip clears it and deletes the stored file.
+  await page.getByRole("link", { name: "Trip settings" }).filter({ visible: true }).click();
+  await page.getByRole("link", { name: /^Cover photo/ }).click();
+  await page.getByRole("button", { name: "Remove cover photo" }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("list", { name: "Trip details" })).toContainText("Add a photo");
+  // Blob storage can keep serving a just-read file for a short while after it's deleted.
+  await expect
+    .poll(async () => (await page.request.get(src)).status(), { timeout: 90_000 })
+    .toBe(404);
+  await page.getByRole("link", { name: "Back to trip" }).click();
+  await expect(page.locator("header img")).toHaveCount(0);
+
   await deleteTrip(page, title, 2027);
 });
 
