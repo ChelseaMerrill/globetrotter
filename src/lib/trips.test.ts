@@ -1,0 +1,118 @@
+import { describe, expect, test } from "vitest";
+import { parseTripInput, tripLengthText, type TripInput } from "./trips";
+
+const base: TripInput = {
+  title: "Portugal with the Crew",
+  destinations: ["Lisbon, Portugal", "Porto, Portugal"],
+  dateMode: "dates",
+  startDate: "2027-06-12",
+  endDate: "2027-06-21",
+  year: "",
+  travelers: ["Alex", "Priya", "Jordan"],
+  timeZone: "Europe/Lisbon",
+};
+
+describe("parseTripInput", () => {
+  test("dated trip is filed under its start year", () => {
+    const r = parseTripInput(base);
+    expect(r).toEqual({
+      ok: true,
+      value: {
+        title: "Portugal with the Crew",
+        destinations: [{ name: "Lisbon, Portugal" }, { name: "Porto, Portugal" }],
+        startDate: "2027-06-12",
+        endDate: "2027-06-21",
+        year: 2027,
+        travelers: ["Alex", "Priya", "Jordan"],
+        timeZone: "Europe/Lisbon",
+      },
+    });
+  });
+
+  test("undated trip is filed under the picked year", () => {
+    const r = parseTripInput({
+      ...base,
+      dateMode: "undated",
+      startDate: "2027-06-12",
+      year: "2028",
+    });
+    expect(r.ok && r.value).toMatchObject({ startDate: null, endDate: null, year: 2028 });
+  });
+
+  test("a missing end date means a one-day trip", () => {
+    const r = parseTripInput({ ...base, endDate: "" });
+    expect(r.ok && r.value).toMatchObject({ startDate: "2027-06-12", endDate: "2027-06-12" });
+  });
+
+  test("tidies names: trims, drops blanks and repeats, never adds a second Me", () => {
+    const r = parseTripInput({
+      ...base,
+      title: "  Lisbon  ",
+      destinations: [" Lisbon ", "", "lisbon"],
+      travelers: [" Alex ", "alex", "", "Me", "me", "Priya"],
+    });
+    expect(r.ok && r.value).toMatchObject({
+      title: "Lisbon",
+      destinations: [{ name: "Lisbon" }],
+      travelers: ["Alex", "Priya"],
+    });
+  });
+
+  test("reports every problem by field", () => {
+    const r = parseTripInput({
+      ...base,
+      title: " ",
+      startDate: "2027-06-21",
+      endDate: "2027-06-12",
+      timeZone: "Mars/Olympus",
+    });
+    expect(r).toEqual({
+      ok: false,
+      errors: {
+        title: "Give the trip a name.",
+        endDate: "The end date is before the start date.",
+        timeZone: "Pick a time zone.",
+      },
+    });
+  });
+
+  test("dates and years must be real", () => {
+    expect(parseTripInput({ ...base, startDate: "" })).toMatchObject({
+      ok: false,
+      errors: { startDate: "Pick a start date, or choose “No dates yet”." },
+    });
+    expect(parseTripInput({ ...base, startDate: "2027-02-30" })).toMatchObject({
+      ok: false,
+      errors: { startDate: "Pick a start date, or choose “No dates yet”." },
+    });
+    expect(parseTripInput({ ...base, dateMode: "undated", year: "27" })).toMatchObject({
+      ok: false,
+      errors: { year: "Pick a year." },
+    });
+  });
+
+  test("limits sizes", () => {
+    expect(parseTripInput({ ...base, title: "x".repeat(121) })).toMatchObject({
+      ok: false,
+      errors: { title: "Keep the name under 120 characters." },
+    });
+    const crowd = Array.from({ length: 20 }, (_, i) => `P${i}`);
+    expect(parseTripInput({ ...base, travelers: crowd })).toMatchObject({
+      ok: false,
+      errors: { travelers: "Up to 15 travelers besides you." },
+    });
+  });
+});
+
+describe("tripLengthText", () => {
+  test("counts days inclusively and names the year", () => {
+    expect(tripLengthText("2027-06-12", "2027-06-21")).toBe("10 days · will be filed under 2027");
+    expect(tripLengthText("2027-06-12", "2027-06-12")).toBe("1 day · will be filed under 2027");
+    expect(tripLengthText("2027-12-30", "2028-01-02")).toBe("4 days · will be filed under 2027");
+  });
+
+  test("nothing to say without a valid range", () => {
+    expect(tripLengthText("", "2027-06-21")).toBeNull();
+    expect(tripLengthText("2027-06-21", "2027-06-12")).toBeNull();
+  });
+});

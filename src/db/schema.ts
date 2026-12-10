@@ -72,7 +72,8 @@ export const userSettings = pgTable("user_settings", {
 });
 
 export type Destination = {
-  googlePlaceId: string;
+  /** Set once Google Places search is on; plain names until then. */
+  googlePlaceId?: string;
   name: string;
   country?: string;
   lat?: number;

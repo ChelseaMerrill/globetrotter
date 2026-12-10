@@ -6,6 +6,8 @@ loadEnv({ path: ".env.local", quiet: true });
 
 export default defineConfig({
   testDir: "./e2e",
+  // Removes any "E2E …" trips a failed test left behind.
+  globalTeardown: "./e2e/global-teardown.ts",
   use: { baseURL: "http://localhost:3000" },
   projects: [
     { name: "phone", use: { ...devices["Pixel 7"] } },
