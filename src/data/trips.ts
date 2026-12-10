@@ -1,5 +1,5 @@
 import "server-only";
-import { asc, count, eq, inArray } from "drizzle-orm";
+import { asc, count, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { cache } from "react";
 import { requireOwner } from "@/lib/auth-guard";
@@ -44,4 +44,22 @@ export async function tripContents(tripId: string) {
       : Promise.resolve([{ n: 0 }]),
   ]);
   return { items: items.length, ideas: ideas.n, costs: costs.n, attachments: attachments.n };
+}
+
+/** How many costs (paid or shared) and payments each traveler is on, for Trip settings. */
+export async function travelerUsage(tripId: string) {
+  await requireOwner();
+  // Spelled out in SQL: in a one-table select Drizzle drops the table name from columns,
+  // which would make "id" inside the subqueries mean the cost's or payment's own id.
+  const rows = await db()
+    .select({
+      id: schema.traveler.id,
+      costs: sql<number>`(select count(*)::int from cost c where c.paid_by = traveler.id
+        or exists (select 1 from cost_share s where s.cost_id = c.id and s.traveler_id = traveler.id))`,
+      payments: sql<number>`(select count(*)::int from payment p
+        where p.from_traveler = traveler.id or p.to_traveler = traveler.id)`,
+    })
+    .from(schema.traveler)
+    .where(eq(schema.traveler.tripId, tripId));
+  return new Map(rows.map((r) => [r.id, { costs: Number(r.costs), payments: Number(r.payments) }]));
 }

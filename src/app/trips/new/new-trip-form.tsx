@@ -13,7 +13,7 @@ import { Segmented } from "@/components/overlays";
 import { Alert, Avatar, Button, TextInput } from "@/components/ui";
 import { shrinkImage } from "@/lib/shrink-image";
 import { MAX_TRAVELERS, tripLengthText } from "@/lib/trips";
-import { createTrip, type CreateTripState } from "../actions";
+import { createTrip, updateTrip, type CreateTripState } from "../actions";
 import styles from "./new-trip.module.css";
 
 type DateMode = "dates" | "undated";
@@ -29,29 +29,47 @@ const deviceZones = () =>
     zones: Intl.supportedValuesOf("timeZone"),
   });
 
-/** New trip (F6, P-NewTrip). */
+/** A saved trip's values, to edit it with the same form (F31). */
+export type EditableTrip = {
+  id: string;
+  title: string;
+  destinations: string[];
+  startDate: string | null;
+  endDate: string | null;
+  year: number;
+  timeZone: string;
+  coverUrl: string | null;
+};
+
+/** New trip (F6, P-NewTrip), or editing one from Trip settings when `trip` is given. */
 export function NewTripForm({
   currentYear,
   presetYear,
+  trip,
 }: {
   currentYear: number;
   /** From "New trip in 2027": the default year for an undated trip. */
   presetYear?: number | null;
+  trip?: EditableTrip;
 }) {
-  const [state, action, pending] = useActionState<CreateTripState, FormData>(createTrip, {});
+  const save = trip ? updateTrip.bind(null, trip.id) : createTrip;
+  const [state, action, pending] = useActionState<CreateTripState, FormData>(save, {});
   const errors = state.errors ?? {};
 
-  const [destinations, setDestinations] = useState<string[]>([]);
+  const [destinations, setDestinations] = useState<string[]>(trip?.destinations ?? []);
   const [travelers, setTravelers] = useState<string[]>([]);
-  const [dateMode, setDateMode] = useState<DateMode>("dates");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+  const [dateMode, setDateMode] = useState<DateMode>(trip && !trip.startDate ? "undated" : "dates");
+  const [startDate, setStartDate] = useState(trip?.startDate ?? "");
+  const [endDate, setEndDate] = useState(trip?.endDate ?? "");
   // The device's zone is the best default until Google Places can supply the destination's.
   const device = useSyncExternalStore(noSubscribe, deviceZones, serverZones);
-  const [pickedZone, setPickedZone] = useState<string | null>(null);
+  const [pickedZone, setPickedZone] = useState<string | null>(trip?.timeZone ?? null);
   const timeZone = pickedZone ?? device.zone;
+  const zones = device.zones.includes(timeZone) ? device.zones : [timeZone, ...device.zones];
   const [cover, setCover] = useState<{ file: File; url: string } | null>(null);
   const [coverError, setCoverError] = useState<string | null>(null);
+  const [savedCoverRemoved, setSavedCoverRemoved] = useState(false);
+  const savedCover = trip?.coverUrl && !savedCoverRemoved && !cover ? trip.coverUrl : null;
 
   useEffect(
     () => () => {
@@ -77,7 +95,7 @@ export function NewTripForm({
   };
 
   const length = dateMode === "dates" ? tripLengthText(startDate, endDate || startDate) : null;
-  const fileUnder = presetYear ?? currentYear;
+  const fileUnder = trip?.year ?? presetYear ?? currentYear;
   const years = [
     ...new Set([...Array.from({ length: 8 }, (_, i) => currentYear - 1 + i), fileUnder]),
   ].sort((a, b) => a - b);
@@ -95,6 +113,7 @@ export function NewTripForm({
             required
             maxLength={120}
             placeholder="Portugal with the Crew"
+            defaultValue={trip?.title}
             autoComplete="off"
             {...invalid("trip-title", errors.title)}
           />
@@ -187,17 +206,19 @@ export function NewTripForm({
           )}
         </fieldset>
 
-        <NameList
-          label="Travelers"
-          inputLabel="Add a traveler"
-          placeholder="Add a name"
-          names={travelers}
-          onChange={setTravelers}
-          fieldName="traveler"
-          people
-          max={MAX_TRAVELERS}
-          error={errors.travelers}
-        />
+        {!trip && (
+          <NameList
+            label="Travelers"
+            inputLabel="Add a traveler"
+            placeholder="Add a name"
+            names={travelers}
+            onChange={setTravelers}
+            fieldName="traveler"
+            people
+            max={MAX_TRAVELERS}
+            error={errors.travelers}
+          />
+        )}
 
         <div className="field">
           <label htmlFor="trip-tz">Time zone</label>
@@ -209,7 +230,7 @@ export function NewTripForm({
             onChange={(e) => setPickedZone(e.target.value)}
             {...invalid("trip-tz", errors.timeZone)}
           >
-            {device.zones.map((z) => (
+            {zones.map((z) => (
               <option key={z} value={z}>
                 {z.replace(/_/g, " ")}
               </option>
@@ -221,6 +242,25 @@ export function NewTripForm({
 
         <div className="field">
           <span className="flabel">Cover photo</span>
+          {savedCover && (
+            <div className="card row" style={{ padding: 8, gap: 12 }}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- private file served by /files */}
+              <img src={savedCover} alt="" className={styles.thumb} />
+              <span className="col sp" style={{ gap: 2 }}>
+                <strong className="small">Current photo</strong>
+                <span className="tiny muted">Saved privately with the trip</span>
+              </span>
+              <button
+                type="button"
+                className="iconbtn"
+                aria-label="Remove cover photo"
+                onClick={() => setSavedCoverRemoved(true)}
+              >
+                <Icon name="close" size="s" />
+              </button>
+            </div>
+          )}
+          {savedCoverRemoved && !cover && <input type="hidden" name="removeCover" value="1" />}
           {cover && (
             <div className="card row" style={{ padding: 8, gap: 12 }}>
               {/* eslint-disable-next-line @next/next/no-img-element -- local preview of an unsaved file */}
@@ -241,7 +281,7 @@ export function NewTripForm({
           )}
           <label className={`btn sec sm ${styles.upload}`}>
             <Icon name="image" size="s" />
-            {cover ? "Choose another photo" : "Upload my own"}
+            {cover || savedCover ? "Choose another photo" : "Upload my own"}
             <input
               type="file"
               accept="image/*"
@@ -253,7 +293,7 @@ export function NewTripForm({
             />
           </label>
           <FieldError id="trip-cover" message={coverError ?? errors.cover} />
-          {!cover && (
+          {!cover && !savedCover && (
             <span className="small muted">
               Optional. Photos from your destination arrive with Google Places.
             </span>
@@ -263,7 +303,7 @@ export function NewTripForm({
 
       <div className={styles.footer}>
         <Button type="submit" block disabled={pending}>
-          {pending ? "Creating…" : "Create trip"}
+          {trip ? (pending ? "Saving…" : "Save changes") : pending ? "Creating…" : "Create trip"}
         </Button>
       </div>
     </form>

@@ -1,5 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { parseTripInput, tripLengthText, type TripInput } from "./trips";
+import {
+  checkTravelerName,
+  parseTripInput,
+  removalBlocker,
+  tripLengthText,
+  type TripInput,
+} from "./trips";
 
 const base: TripInput = {
   title: "Portugal with the Crew",
@@ -114,5 +120,33 @@ describe("tripLengthText", () => {
   test("nothing to say without a valid range", () => {
     expect(tripLengthText("", "2027-06-21")).toBeNull();
     expect(tripLengthText("2027-06-21", "2027-06-12")).toBeNull();
+  });
+});
+
+describe("checkTravelerName", () => {
+  test("tidies and accepts a new name", () => {
+    expect(checkTravelerName("  Ana   Maria ", ["Alex"])).toEqual({ ok: true, name: "Ana Maria" });
+  });
+  test("rejects blanks, Me, repeats in any case, and long names", () => {
+    expect(checkTravelerName("  ", [])).toEqual({ ok: false, error: "Enter a name." });
+    expect(checkTravelerName("me", [])).toMatchObject({ ok: false });
+    expect(checkTravelerName("ALEX", ["Alex"])).toEqual({
+      ok: false,
+      error: "ALEX is already on this trip.",
+    });
+    expect(checkTravelerName("x".repeat(41), [])).toMatchObject({ ok: false });
+  });
+});
+
+describe("removalBlocker", () => {
+  test("free to remove without costs or payments", () => {
+    expect(removalBlocker("Alex", undefined)).toBeNull();
+    expect(removalBlocker("Alex", { costs: 0, payments: 0 })).toBeNull();
+  });
+  test("explains what keeps them on the trip", () => {
+    expect(removalBlocker("Alex", { costs: 4, payments: 1 })).toBe(
+      "Alex is on 4 costs and 1 payment. Take them off those first, so balances stay right.",
+    );
+    expect(removalBlocker("Jo", { costs: 1, payments: 0 })).toMatch(/^Jo is on 1 cost\./);
   });
 });
