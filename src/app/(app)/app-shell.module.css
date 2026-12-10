@@ -59,6 +59,12 @@
   color: var(--ink);
 }
 
+@media (max-width: 767px) {
+  .laptopOnly {
+    display: none;
+  }
+}
+
 /* Laptop (L-Home): one header row, tabs inline and wrapping. */
 @media (min-width: 768px) {
   .header {

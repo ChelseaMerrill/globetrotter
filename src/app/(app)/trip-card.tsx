@@ -33,6 +33,9 @@ function pick<T>(list: T[], id: string): T {
   return list[h % list.length];
 }
 
+/** The color wash a trip without a cover uses, everywhere it appears. */
+export const washTone = (tripId: string) => pick(tones, tripId);
+
 const upper = (s: string, max = 12) => s.toUpperCase().slice(0, max);
 const monthDay = (iso: string) =>
   new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
@@ -97,7 +100,7 @@ export function TripCard({ trip, coverHeight }: { trip: CardTrip; coverHeight: n
           />
         ) : (
           <CoverWash
-            tone={pick(tones, trip.id)}
+            tone={washTone(trip.id)}
             name={where || trip.title}
             height={coverHeight}
             radius={0}

@@ -4,8 +4,8 @@ import { Icon } from "@/components/icon";
 import { ButtonLink, PassportStamp, Skeleton } from "@/components/ui";
 import { getHome, type HomeData } from "@/data/home";
 import { formatMoneyCompact } from "@/lib/money/format";
-import { stampFor, TripCard } from "./trip-card";
-import styles from "./home.module.css";
+import { stampFor, TripCard } from "../trip-card";
+import styles from "../home.module.css";
 
 /** Home (F2, F3; P-Home, L-Home, S-Entry). */
 export default function Home() {

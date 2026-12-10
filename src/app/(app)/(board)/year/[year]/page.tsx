@@ -6,8 +6,8 @@ import { ButtonLink, Skeleton } from "@/components/ui";
 import { getYear } from "@/data/home";
 import { formatMoney } from "@/lib/money/format";
 import { parseYear } from "@/lib/years";
-import { TripCard } from "../../trip-card";
-import home from "../../home.module.css";
+import { TripCard } from "../../../trip-card";
+import home from "../../../home.module.css";
 import styles from "./year.module.css";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
