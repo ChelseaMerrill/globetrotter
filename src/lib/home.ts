@@ -33,7 +33,10 @@ export function tripStatus(
   const end = trip.endDate ?? trip.startDate;
   if (today < trip.startDate) {
     const n = daysBetween(today, trip.startDate);
-    return { status: "upcoming", label: n === 1 ? "Tomorrow" : `In ${n} days` };
+    return {
+      status: "upcoming",
+      label: n === 1 ? "Tomorrow" : `In ${n.toLocaleString("en-US")} days`,
+    };
   }
   if (today <= end) {
     const day = daysBetween(trip.startDate, today) + 1;

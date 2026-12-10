@@ -3,68 +3,101 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Icon } from "@/components/icon";
 import { ButtonLink, Skeleton } from "@/components/ui";
-import { listTripsForYear } from "@/data/trips";
-import { formatTripDates } from "@/lib/dates";
+import { getYear } from "@/data/home";
+import { formatMoney } from "@/lib/money/format";
 import { parseYear } from "@/lib/years";
+import { TripCard } from "../../trip-card";
+import home from "../../home.module.css";
+import styles from "./year.module.css";
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 async function YearContent({ params }: { params: PageProps<"/year/[year]">["params"] }) {
   const year = parseYear((await params).year);
   if (year === null) notFound();
-  const trips = await listTripsForYear(year);
+  const { summary, months, someday, homeCurrency } = await getYear(year);
+  const newTrip = `/trips/new?year=${year}`;
 
-  // Placeholder until the Year view (#8): trip cards, Someday group and summary.
+  const header = [
+    plural(summary.trips, "trip"),
+    plural(summary.days, "day"),
+    summary.spent > 0 && `${formatMoney(summary.spent, homeCurrency, { whole: true })} logged`,
+  ].filter(Boolean);
+
   return (
     <>
-      <div className="row" style={{ justifyContent: "space-between", gap: 12 }}>
-        <h1 className="h1">{year}</h1>
-        {trips.length > 0 && (
-          <ButtonLink href="/trips/new" variant="sec" small icon="plus">
-            Plan a trip
+      <div className={styles.header}>
+        <h1 className={`disp ${styles.year}`}>{year}</h1>
+        {summary.trips > 0 && <span className="small muted num">{header.join(" · ")}</span>}
+        <span className="sp" />
+        {summary.trips > 0 && (
+          <ButtonLink href={newTrip} icon="plus" className={home.newTrip}>
+            New trip in {year}
           </ButtonLink>
         )}
       </div>
-      {trips.length === 0 ? (
-        <div
-          className="col"
-          style={{ alignItems: "center", textAlign: "center", gap: 12, padding: "40px 20px" }}
-        >
-          <Icon name="calendar" size="xl" />
-          <h2 className="h2">No trips in {year} yet</h2>
+
+      {summary.trips === 0 ? (
+        <div className={styles.empty}>
+          <div className={styles.badge}>
+            <Icon name="calendar" size="xl" />
+          </div>
+          <h2 className="h2">Nothing planned for {year}</h2>
           <p className="muted" style={{ margin: 0, maxWidth: 290 }}>
-            Add a trip — dates can wait. Ideas, plans and costs all live inside it.
+            A blank page. Start a trip with dates, or file a someday idea here.
           </p>
-          <ButtonLink href="/trips/new" icon="plus">
-            Plan a trip
+          <ButtonLink href={newTrip} icon="plus" style={{ marginTop: 6 }}>
+            New trip in {year}
           </ButtonLink>
         </div>
       ) : (
-        <ul className="col" style={{ listStyle: "none", margin: 0, padding: 0, gap: 10 }}>
-          {trips.map((t) => (
-            <li key={t.id}>
-              <Link
-                href={`/trips/${t.id}`}
-                className="card col"
-                style={{ padding: 16, gap: 4, color: "inherit", textDecoration: "none" }}
-              >
-                <strong className="h3">{t.title}</strong>
-                <span className="small muted">
-                  {formatTripDates(t.startDate, t.endDate)}
-                  {t.destinations.length > 0 &&
-                    ` · ${t.destinations.map((d) => d.name).join(", ")}`}
-                </span>
-              </Link>
-            </li>
+        <>
+          {months.map((m) => (
+            <section key={m.key} className={styles.section} aria-labelledby={`m-${m.key}`}>
+              <h2 id={`m-${m.key}`} className="lbl">
+                {m.month}
+              </h2>
+              <div className={home.grid}>
+                {m.trips.map((t) => (
+                  <TripCard key={t.id} trip={t} coverHeight={190} />
+                ))}
+              </div>
+            </section>
           ))}
-        </ul>
+          {someday.length > 0 && (
+            <section className={styles.section} aria-labelledby="someday">
+              <h2 id="someday" className="lbl">
+                Someday
+              </h2>
+              <div className={home.grid}>
+                {someday.map((t) => (
+                  <TripCard key={t.id} trip={t} coverHeight={120} />
+                ))}
+              </div>
+            </section>
+          )}
+          <Link href={newTrip} className={`fab nobar ${home.fab}`}>
+            <Icon name="plus" />
+            New trip in {year}
+          </Link>
+        </>
       )}
     </>
   );
 }
 
+/** Year view (F5, P-Year; empty state from S-Entry). */
 export default function YearPage({ params }: PageProps<"/year/[year]">) {
   return (
-    <main className="page">
-      <Suspense fallback={<Skeleton width={120} height={34} />}>
+    <main className={`page ${styles.page}`}>
+      <Suspense
+        fallback={
+          <>
+            <Skeleton width={140} height={52} />
+            <Skeleton width="100%" height={190} />
+          </>
+        }
+      >
         <YearContent params={params} />
       </Suspense>
     </main>

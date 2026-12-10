@@ -23,17 +23,6 @@ export async function getTrip(id: string): Promise<TripWithTravelers | null> {
   return { ...trip, travelers };
 }
 
-/** Trips filed under a year, dated ones first by start date. */
-export async function listTripsForYear(year: number) {
-  await requireOwner();
-  const trips = await db()
-    .select()
-    .from(schema.trip)
-    .where(eq(schema.trip.year, year))
-    .orderBy(asc(schema.trip.startDate), asc(schema.trip.createdAt));
-  return [...trips.filter((t) => t.startDate), ...trips.filter((t) => !t.startDate)];
-}
-
 /** What deleting a trip removes, for the confirmation ("7 itinerary items, 6 ideas…"). */
 export async function tripContents(tripId: string) {
   await requireOwner();
