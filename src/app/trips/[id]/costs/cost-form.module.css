@@ -1,0 +1,160 @@
+/* Add / edit cost (P-AddCost). */
+
+.screen {
+  min-height: 100dvh;
+  max-width: 640px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 6px 16px 24px;
+}
+
+.group {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.amountRow {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.currency {
+  width: 92px;
+  flex: none;
+  font-weight: 650;
+  padding: 0 8px;
+}
+
+.amount {
+  flex: 1;
+  min-width: 0;
+  font-weight: 650;
+  font-size: 18px;
+}
+
+.cat {
+  height: 40px;
+  padding: 0 12px;
+  cursor: pointer;
+  border-style: dashed;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cat[aria-pressed="true"] {
+  border-style: solid;
+  box-shadow:
+    0 0 0 2px #fffcf5,
+    0 0 0 4px currentColor;
+}
+
+.textBtn {
+  border: 0;
+  background: none;
+  padding: 4px 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--terra-d);
+  cursor: pointer;
+}
+
+.people {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 6px 8px 6px 12px;
+}
+
+.person + .person {
+  border-top: 1px solid var(--line);
+}
+
+.exact {
+  width: 116px;
+  text-align: right;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+}
+
+.stepper input {
+  width: 40px;
+  text-align: center;
+  border: 1.5px solid var(--line2);
+  border-radius: 10px;
+  height: 36px;
+  font: inherit;
+  font-weight: 650;
+}
+
+.receipt {
+  gap: 10px;
+  padding: 8px 8px 8px 8px;
+}
+
+.receipt img {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.addPhoto {
+  min-height: 52px;
+  padding: 0 14px;
+  gap: 10px;
+  border-style: dashed;
+  border-color: var(--line2);
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.addPhoto:has(:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.delete {
+  align-self: flex-start;
+  margin-top: 8px;
+}
+
+.footer {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+  background: #fffcf5;
+  border-top: 1px solid var(--line);
+  margin-top: auto;
+}

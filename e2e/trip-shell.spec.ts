@@ -59,7 +59,7 @@ test("header shows the trip; tabs switch sections", async ({ page }, info) => {
   );
   for (const [name, path, heading] of [
     ["Ideas", "/ideas", "Ideas"],
-    ["Costs", "/costs", "Costs"],
+    ["Costs", "/costs", "No costs yet"],
     ["Map", "/map", "Map"],
     ["Itinerary", "", "No plans yet"],
   ] as const) {
