@@ -33,12 +33,17 @@ test.describe("signed in", () => {
   test("owner can open the app and sign out", async ({ page, context }) => {
     await signInAs(context);
     await page.goto("/");
-    await expect(page.getByText(`Signed in as ${process.env.OWNER_EMAIL}`)).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeAttached();
+    // "New trip" with trips, "Plan a trip" on first use: either way, one visible way in.
+    await expect(
+      page.locator('a[href="/trips/new"]').filter({ visible: true }).first(),
+    ).toBeVisible();
 
     await page.goto("/sign-in");
     await expect(page).toHaveURL("/");
 
     await page.goto("/settings");
+    await expect(page.getByText(`${process.env.OWNER_EMAIL} · Google`)).toBeVisible();
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/sign-in/);
     await page.goto("/");

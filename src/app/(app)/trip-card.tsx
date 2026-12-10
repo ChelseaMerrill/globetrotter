@@ -1,0 +1,121 @@
+import Link from "next/link";
+import {
+  AvatarStack,
+  CoverWash,
+  PassportStamp,
+  TripStatusPill,
+  type WashTone,
+} from "@/components/ui";
+import { formatTripDates } from "@/lib/dates";
+import { fileUrl } from "@/lib/files";
+import { placeParts, type StatusInfo } from "@/lib/home";
+import styles from "./home.module.css";
+
+export type CardTrip = {
+  id: string;
+  title: string;
+  startDate: string | null;
+  endDate: string | null;
+  year: number;
+  coverBlob: string | null;
+  destinations: { name: string; country?: string }[];
+  travelers: { name: string; isMe: boolean; colorIndex: number }[];
+  status: StatusInfo;
+};
+
+const inks = ["#245F82", "#A84A2B", "#6E4572", "#446A4C", "#8A6A3A"];
+const tones: WashTone[] = ["ocean", "terra", "plum", "sage", "sand"];
+
+/** Stable pick per trip, so a card keeps its colors. */
+function pick<T>(list: T[], id: string): T {
+  let h = 0;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return list[h % list.length];
+}
+
+const upper = (s: string, max = 12) => s.toUpperCase().slice(0, max);
+const monthDay = (iso: string) =>
+  new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" })
+    .format(new Date(`${iso}T00:00:00Z`))
+    .toUpperCase();
+const monthYear = (iso: string) =>
+  new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" })
+    .format(new Date(`${iso}T00:00:00Z`))
+    .toUpperCase();
+
+/** "Lisbon & Porto", "Kyoto, Osaka & Nara". */
+export function placesText(destinations: CardTrip["destinations"]): string {
+  const names = destinations.map((d) => placeParts(d).city ?? d.name);
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} & ${names.at(-1)}` : (names[0] ?? "");
+}
+
+/** Stamp wording: where and when, in the passport style of the designs. */
+export function stampFor(trip: CardTrip) {
+  const first = trip.destinations[0];
+  const { city, country } = first ? placeParts(first) : { city: null, country: null };
+  const place = city ?? country ?? trip.title;
+  const color = pick(inks, trip.id);
+  if (!trip.startDate) {
+    return { top: "SOMEDAY", middle: "✦", bottom: upper(place), color, dashed: true };
+  }
+  if (trip.status.status === "past") {
+    return {
+      top: upper(country ?? place),
+      middle: upper(place.split(" ")[0], 9),
+      bottom: monthYear(trip.startDate),
+      color,
+    };
+  }
+  return {
+    top: upper(place),
+    middle: monthDay(trip.startDate),
+    bottom: upper(country ?? String(trip.year)),
+    color,
+  };
+}
+
+/** Trip card (P-Home / L-Home `.pinc`): cover or color wash, stamp, title, when · where, status. */
+export function TripCard({ trip, coverHeight }: { trip: CardTrip; coverHeight: number }) {
+  const stamp = stampFor(trip);
+  const where = placesText(trip.destinations);
+  const when = trip.startDate
+    ? formatTripDates(trip.startDate, trip.endDate)
+    : `No dates yet · filed under ${trip.year}`;
+  const size = Math.min(88, Math.round(coverHeight * 0.56));
+
+  return (
+    <Link href={`/trips/${trip.id}`} className={`pinc ${styles.card}`}>
+      <div className="pinimg">
+        {trip.coverBlob ? (
+          // eslint-disable-next-line @next/next/no-img-element -- private file served by /files
+          <img
+            src={fileUrl(trip.coverBlob)}
+            alt=""
+            className={styles.cover}
+            style={{ height: coverHeight }}
+            loading="lazy"
+          />
+        ) : (
+          <CoverWash
+            tone={pick(tones, trip.id)}
+            name={where || trip.title}
+            height={coverHeight}
+            radius={0}
+          />
+        )}
+        <PassportStamp {...stamp} size={size} onPhoto style={{ right: 10, top: 10 }} />
+      </div>
+      <div className="pinmeta">
+        <strong className="disp" style={{ fontSize: 19 }}>
+          {trip.title}
+        </strong>
+        <span className="small muted">{where ? `${when} · ${where}` : when}</span>
+        <div className="row" style={{ marginTop: 2 }}>
+          <TripStatusPill status={trip.status.status} label={trip.status.label} />
+          <span className="sp" />
+          <AvatarStack people={trip.travelers} />
+        </div>
+      </div>
+    </Link>
+  );
+}

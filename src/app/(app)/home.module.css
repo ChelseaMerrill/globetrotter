@@ -1,0 +1,159 @@
+.home {
+  padding-bottom: 110px; /* room above the floating New trip button */
+}
+
+.layout,
+.primary,
+.aside,
+.section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.layout,
+.primary {
+  gap: 22px;
+}
+
+.section {
+  gap: 12px;
+}
+
+/* Phone: small caps labels (P-Home); laptop: headings (L-Home). */
+.title {
+  font-weight: 650;
+  font-size: 12px;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink2);
+  margin: 0;
+}
+
+.grid {
+  display: grid;
+  gap: 20px;
+}
+
+.card:hover .cover,
+.card:hover :global(.wash) {
+  filter: brightness(1.04);
+}
+
+.cover {
+  display: block;
+  width: 100%;
+  object-fit: cover;
+}
+
+/* Past trips live in the Passport stamps on the phone (P-Home). */
+.past {
+  display: none;
+}
+
+.newTrip {
+  display: none;
+}
+
+.fab {
+  position: fixed;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+.passport {
+  padding: 16px;
+  gap: 14px;
+  background: #fbf5ea;
+}
+
+.stamps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+.stamp {
+  position: relative;
+  display: block;
+  height: 80px;
+  border-radius: 12px;
+}
+
+.figures {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+.figures > div {
+  flex-direction: column-reverse;
+}
+
+.figures dd {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.emptyBadge {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-8deg);
+  background: #fbf5ea;
+  border: 2px dashed #b59a6e;
+  color: #8a6a3a;
+}
+
+@media (min-width: 640px) {
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  }
+  .past {
+    display: flex;
+  }
+}
+
+@media (min-width: 1024px) {
+  .home {
+    padding-bottom: 48px;
+  }
+  .layout {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 32px;
+  }
+  .primary {
+    flex: 999 1 680px;
+  }
+  .aside {
+    flex: 1 1 340px;
+    position: sticky;
+    top: 24px;
+  }
+  .title {
+    font-family: var(--font-fraunces), Georgia, serif;
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--ink);
+  }
+  .newTrip {
+    display: inline-flex;
+  }
+  .fab {
+    display: none;
+  }
+}

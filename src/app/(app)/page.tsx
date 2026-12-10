@@ -1,29 +1,189 @@
+import Link from "next/link";
 import { Suspense } from "react";
-import { ButtonLink, Skeleton } from "@/components/ui";
-import { requireOwner } from "@/lib/auth-guard";
+import { Icon } from "@/components/icon";
+import { ButtonLink, PassportStamp, Skeleton } from "@/components/ui";
+import { getHome, type HomeData } from "@/data/home";
+import { formatMoneyCompact } from "@/lib/money/format";
+import { stampFor, TripCard } from "./trip-card";
+import styles from "./home.module.css";
 
-/** Reads the session, so it streams in behind a Suspense boundary. */
-async function SignedInAs() {
-  const user = await requireOwner();
+/** Home (F2, F3; P-Home, L-Home, S-Entry). */
+export default function Home() {
   return (
-    <p className="muted" style={{ margin: 0 }}>
-      Signed in as {user.email}. Trip cards and travel stats arrive with Home (#7); for now, open a
-      year above.
-    </p>
+    <main className={`page ${styles.home}`}>
+      <h1 className="sr-only">Home</h1>
+      <Suspense fallback={<HomeSkeleton />}>
+        <HomeContent />
+      </Suspense>
+      <Link href="/trips/new" className={`fab nobar ${styles.fab}`}>
+        <Icon name="plus" />
+        New trip
+      </Link>
+    </main>
   );
 }
 
-// Placeholder until Home (#7).
-export default function Home() {
+async function HomeContent() {
+  const home = await getHome();
+  if (home.isEmpty) return <FirstUse />;
+
   return (
-    <main className="page">
-      <h1 className="h1">Home</h1>
-      <Suspense fallback={<Skeleton width="80%" height={20} />}>
-        <SignedInAs />
-      </Suspense>
-      <ButtonLink href="/trips/new" icon="plus" style={{ alignSelf: "flex-start" }}>
+    <div className={styles.layout}>
+      <div className={styles.primary}>
+        <section className={styles.section} aria-labelledby="coming-up">
+          <div className="row">
+            <h2 id="coming-up" className={`sp ${styles.title}`}>
+              Coming up
+            </h2>
+            <ButtonLink href="/trips/new" icon="plus" className={styles.newTrip}>
+              New trip
+            </ButtonLink>
+          </div>
+          {home.comingUp.length > 0 ? (
+            <div className={styles.grid}>
+              {home.comingUp.map((t) => (
+                <TripCard key={t.id} trip={t} coverHeight={170} />
+              ))}
+            </div>
+          ) : (
+            <p className="muted" style={{ margin: 0 }}>
+              Nothing booked yet. <Link href="/trips/new">Plan a trip</Link>
+            </p>
+          )}
+        </section>
+
+        {home.someday.length > 0 && (
+          <section className={styles.section} aria-labelledby="someday">
+            <h2 id="someday" className={styles.title}>
+              Someday
+            </h2>
+            <div className={styles.grid}>
+              {home.someday.map((t) => (
+                <TripCard key={t.id} trip={t} coverHeight={130} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {home.past.length > 0 && (
+          <section className={`${styles.section} ${styles.past}`} aria-labelledby="past">
+            <h2 id="past" className={styles.title}>
+              Past trips
+            </h2>
+            <div className={styles.grid}>
+              {home.past.map((t) => (
+                <TripCard key={t.id} trip={t} coverHeight={150} />
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+
+      <aside className={styles.aside}>
+        <Passport home={home} />
+      </aside>
+    </div>
+  );
+}
+
+function Passport({ home }: { home: HomeData }) {
+  const { stats } = home;
+  const figures = [
+    { value: String(stats.trips), label: stats.trips === 1 ? "trip" : "trips" },
+    { value: String(stats.countries), label: stats.countries === 1 ? "country" : "countries" },
+    { value: String(stats.days), label: stats.days === 1 ? "day" : "days" },
+    { value: formatMoneyCompact(stats.spent, home.homeCurrency), label: "spent" },
+  ];
+  return (
+    <section className={`card col ${styles.passport}`} aria-labelledby="passport">
+      <div className="row">
+        <h2 id="passport" className="h2 sp" style={{ fontSize: 21 }}>
+          Passport
+        </h2>
+        <span className="small muted">
+          {stats.countries > 0
+            ? `${plural(stats.countries, "country", "countries")} · ${plural(stats.cities, "city", "cities")}`
+            : "all years"}
+        </span>
+      </div>
+
+      {home.past.length > 0 ? (
+        <ul className={styles.stamps}>
+          {home.past.slice(0, 8).map((t, i) => {
+            const stamp = stampFor(t);
+            const rect = i % 3 === 1;
+            return (
+              <li key={t.id}>
+                <Link
+                  href={`/trips/${t.id}`}
+                  className={styles.stamp}
+                  style={{ width: rect ? 104 : 80 }}
+                  aria-label={`${t.title}, ${stamp.bottom.toLowerCase()}`}
+                >
+                  <PassportStamp
+                    {...stamp}
+                    shape={rect ? "rect" : "round"}
+                    size={rect ? 104 : 80}
+                    rotate={[-8, 5, -3, 9][i % 4]}
+                    style={{ left: 0, top: 0 }}
+                  />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="small muted" style={{ margin: 0, textAlign: "center" }}>
+          Stamps collect here after each trip.
+        </p>
+      )}
+
+      <dl className={styles.figures}>
+        {figures.map((f) => (
+          <div key={f.label} className="col">
+            <dt className="tiny muted">{f.label}</dt>
+            <dd className="disp num">{f.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="tiny muted" style={{ margin: 0 }}>
+        {stats.perYear.map((y) => `${y.year}: ${plural(y.trips, "trip")}`).join(" · ")}
+      </p>
+    </section>
+  );
+}
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** S-Entry · Home first use. */
+function FirstUse() {
+  return (
+    <div
+      className="col"
+      style={{ alignItems: "center", textAlign: "center", gap: 12, padding: "40px 20px" }}
+    >
+      <div className={styles.emptyBadge}>
+        <Icon name="globe" size="xl" />
+      </div>
+      <h2 className="h2">Your travel board is empty</h2>
+      <p className="muted" style={{ margin: 0, maxWidth: 290 }}>
+        Add your first trip — dates can wait. Ideas, plans and costs all live inside it.
+      </p>
+      <ButtonLink href="/trips/new" icon="plus" style={{ marginTop: 6 }}>
         Plan a trip
       </ButtonLink>
-    </main>
+    </div>
+  );
+}
+
+/** S-Entry · Home loading. */
+function HomeSkeleton() {
+  return (
+    <div className="col" style={{ gap: 18 }} aria-busy="true">
+      <Skeleton width="45%" height={18} />
+      <Skeleton width="100%" height={200} />
+      <Skeleton width="60%" height={14} />
+      <Skeleton width="100%" height={160} light />
+    </div>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { formatMoney, parseMoney } from "./format";
+import { formatMoney, formatMoneyCompact, parseMoney } from "./format";
 
 describe("formatMoney", () => {
   test("formats minor units in the currency's own style", () => {
@@ -30,5 +30,13 @@ describe("parseMoney", () => {
       const currency = v === "15.5" ? "JPY" : "USD";
       expect(parseMoney(v, currency)).toBeNull();
     }
+  });
+});
+
+describe("formatMoneyCompact", () => {
+  test("short totals", () => {
+    expect(formatMoneyCompact(1490000, "USD")).toBe("$14.9K");
+    expect(formatMoneyCompact(98000, "USD")).toBe("$980");
+    expect(formatMoneyCompact(0, "EUR")).toBe("€0");
   });
 });
