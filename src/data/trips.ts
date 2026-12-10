@@ -1,6 +1,7 @@
 import "server-only";
 import { asc, count, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { cache } from "react";
 import { requireOwner } from "@/lib/auth-guard";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -10,7 +11,8 @@ export type TripWithTravelers = typeof schema.trip.$inferSelect & {
   travelers: (typeof schema.traveler.$inferSelect)[];
 };
 
-export async function getTrip(id: string): Promise<TripWithTravelers | null> {
+/** One trip and its travelers; shared by the trip layout and its pages within a request. */
+export const getTrip = cache(async function getTrip(id: string): Promise<TripWithTravelers | null> {
   await requireOwner();
   if (!isTripId(id)) return null;
   const [trip] = await db().select().from(schema.trip).where(eq(schema.trip.id, id)).limit(1);
@@ -21,7 +23,7 @@ export async function getTrip(id: string): Promise<TripWithTravelers | null> {
     .where(eq(schema.traveler.tripId, id))
     .orderBy(asc(schema.traveler.sortOrder));
   return { ...trip, travelers };
-}
+});
 
 /** What deleting a trip removes, for the confirmation ("7 itinerary items, 6 ideas…"). */
 export async function tripContents(tripId: string) {

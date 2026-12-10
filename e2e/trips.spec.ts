@@ -8,7 +8,10 @@ test.beforeEach(async ({ context }) => signInAs(context));
 const uniqueTitle = (label: string, project: string) =>
   `E2E ${label} ${project} ${Date.now().toString(36)}`;
 
+/** From the trip page: Trip settings, then Delete trip. */
 async function deleteTrip(page: Page, title: string, year: number) {
+  await page.getByRole("link", { name: "Trip settings" }).filter({ visible: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Trip settings" })).toBeVisible();
   await page.getByRole("button", { name: "Delete trip" }).click();
   const dialog = page.getByRole("dialog", { name: `Delete “${title}”?` });
   const confirm = dialog.getByRole("button", { name: "Delete trip" });
@@ -52,13 +55,19 @@ test("create a dated trip, land on it, find it under its year, delete it", async
   await page.getByRole("button", { name: "Create trip" }).click();
   await expect(page).toHaveURL(/\/trips\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-  await expect(
-    page.getByText("Jun 12 – 21, 2027 · Lisbon, Portugal, Porto, Portugal"),
-  ).toBeVisible();
-  await expect(page.getByText("Me, Alex, Priya", { exact: true })).toBeVisible();
-
-  const nav = page.getByRole("navigation", { name: "Years" });
-  await nav.getByRole("link", { name: "2027" }).click();
+  if (info.project.name === "phone") {
+    await expect(page.getByText("Jun 12 – 21, 2027 · Lisbon & Porto")).toBeVisible();
+    await page.getByRole("link", { name: "Back to 2027" }).click();
+  } else {
+    await expect(page.getByText("Sat, Jun 12 – Mon, Jun 21, 2027 · 10 days")).toBeVisible();
+    await expect(page.getByText("Lisbon, Portugal · Porto, Portugal")).toBeVisible();
+    await expect(page.getByText("Me, Alex, Priya", { exact: true })).toBeVisible();
+    await page
+      .getByRole("navigation", { name: "Years" })
+      .getByRole("link", { name: "2027" })
+      .click();
+  }
+  await expect(page).toHaveURL("/year/2027");
   await page.getByRole("link", { name: new RegExp(title) }).click();
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
 
@@ -75,9 +84,12 @@ test("an undated trip is filed under the picked year", async ({ page }, info) =>
   await page.getByRole("button", { name: "Create trip" }).click();
 
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-  await expect(page.getByRole("main").getByText("No dates yet")).toBeVisible();
+  await expect(page.getByText(/^No dates yet/).filter({ visible: true })).toBeVisible();
+  // The year exists now: a tab on laptop; on the phone the trip header links back to it.
   await expect(
-    page.getByRole("navigation", { name: "Years" }).getByRole("link", { name: String(year) }),
+    info.project.name === "phone"
+      ? page.getByRole("link", { name: `Back to ${year}` })
+      : page.getByRole("navigation", { name: "Years" }).getByRole("link", { name: String(year) }),
   ).toBeVisible();
   await deleteTrip(page, title, year);
 });
@@ -108,7 +120,7 @@ test("a cover photo is stored privately and shown on the trip", async ({ page, b
 
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
   // The private file streams through /files; wait for it to load rather than for layout.
-  const cover = page.getByRole("main").locator("img");
+  const cover = page.locator("header img"); // the trip header
   await expect
     .poll(() => cover.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth), {
       timeout: 20_000,
