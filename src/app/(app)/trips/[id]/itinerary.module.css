@@ -1,0 +1,375 @@
+/* Itinerary calendar: P-Itinerary (phone day), L-Itinerary (laptop week), S-Itinerary, S-Long. */
+
+.main {
+  gap: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* ---------- Phone ---------- */
+
+.phone {
+  display: flex;
+  flex-direction: column;
+}
+
+.laptop {
+  display: none;
+}
+
+.strip {
+  display: flex;
+  gap: 6px;
+  padding: 0 12px 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* S-Long: past 14 days a wrapped grid of numbers replaces the strip. */
+.grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 12px 6px;
+}
+
+.dayBtn {
+  width: 46px;
+  height: 60px;
+  flex: none;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 0;
+  cursor: pointer;
+  font:
+    650 17px var(--font-inter),
+    Inter,
+    sans-serif;
+}
+
+.grid .dayBtn {
+  height: 46px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+.dayBtn[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.dow {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--terra);
+}
+
+.grid .dayBtn[aria-current="date"]:not([aria-pressed="true"]) {
+  border-color: var(--terra);
+}
+
+.dayHead {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px 0 16px;
+}
+
+.zoneNote {
+  font-weight: 700;
+  color: var(--sight);
+}
+
+.dayBody {
+  padding: 10px 12px 0;
+  touch-action: pan-y;
+}
+
+.banners {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--ct);
+  border: 1.5px solid var(--c);
+  color: #2a251f;
+}
+
+.banner strong {
+  font-size: 14px;
+}
+
+.ink {
+  color: var(--c);
+  display: inline-flex;
+}
+
+.soft {
+  color: #4a4239;
+}
+
+.free {
+  text-align: center;
+  margin: 12px 0 0;
+}
+
+/* ---------- The hour grid ---------- */
+
+.phoneGrid,
+.laptopGrid {
+  position: relative;
+  margin-top: 10px;
+}
+
+.hourRow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.hourRow > span:first-child {
+  width: 46px;
+  text-align: right;
+  transform: translateY(-8px);
+}
+
+.hourLine {
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.cols {
+  position: absolute;
+  inset: 0 10px 0 60px;
+  display: grid;
+}
+
+.col {
+  position: relative;
+}
+
+.blocks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.block {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  gap: 8px;
+  overflow: hidden;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--ct);
+  border: 1.5px solid var(--c);
+  color: #2a251f;
+}
+
+.block .small {
+  color: #3d352c;
+}
+
+.blockTitle {
+  font-size: 14.5px;
+  line-height: 1.2;
+}
+
+.where {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #4a4239 !important;
+}
+
+.pill,
+.zoneTag {
+  align-self: flex-start;
+  flex: none;
+}
+
+.zoneTag {
+  height: 24px;
+  background: var(--sight-t);
+  color: var(--sight);
+}
+
+.now {
+  position: absolute;
+  left: -60px;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.nowTime {
+  width: 52px;
+  padding-right: 4px;
+  text-align: right;
+  font-weight: 700;
+  color: var(--terra-d);
+  background: var(--paper);
+}
+
+.nowDot {
+  width: 9px;
+  height: 9px;
+  border-radius: 5px;
+  background: var(--terra);
+}
+
+.nowLine {
+  flex: 1;
+  height: 2px;
+  background: var(--terra);
+}
+
+/* ---------- Laptop ---------- */
+
+@media (min-width: 768px) {
+  .main {
+    padding: 24px 32px 48px;
+  }
+
+  .phone {
+    display: none;
+  }
+
+  .laptop {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .board {
+    overflow-x: auto;
+    background: #fffcf5;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 12px 16px 16px;
+  }
+
+  .head {
+    display: grid;
+  }
+
+  .colHead {
+    gap: 2px;
+    padding: 8px 8px 10px;
+  }
+
+  .colHead[data-today] {
+    background: #f6e1d6;
+    border-radius: 14px;
+  }
+
+  .colHead .zoneNote[aria-hidden="true"] {
+    color: transparent;
+  }
+
+  .spanList {
+    grid-column: 2 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    margin: 6px 4px;
+    padding: 0 12px;
+    border-radius: 12px;
+    background: var(--ct);
+    color: var(--c);
+    font-weight: 700;
+    font-size: 13.5px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .laptopGrid {
+    margin-top: 8px;
+  }
+
+  .laptopGrid .hourRow > span:first-child {
+    width: 48px;
+    transform: translateY(-7px);
+  }
+
+  .laptopGrid .cols {
+    inset: 0;
+  }
+
+  .laptopGrid .col {
+    border-left: 1px solid var(--line);
+  }
+
+  .laptopGrid .col[data-today] {
+    background: #fbf3e6;
+  }
+
+  .laptopGrid .now {
+    left: 0;
+  }
+
+  .blockL {
+    flex-direction: column;
+    gap: 1px;
+    padding: 6px 8px;
+    margin-left: 4px;
+  }
+
+  .blockL .blockTitle {
+    font-size: 13px;
+  }
+
+  .blockL .tiny {
+    color: #3d352c;
+  }
+}

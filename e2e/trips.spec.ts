@@ -84,7 +84,14 @@ test("an undated trip is filed under the picked year", async ({ page }, info) =>
   await page.getByRole("button", { name: "Create trip" }).click();
 
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-  await expect(page.getByText(/^No dates yet/).filter({ visible: true })).toBeVisible();
+  // In the header, and the itinerary asks for dates too.
+  await expect(
+    page
+      .getByText(/^No dates yet/)
+      .filter({ visible: true })
+      .first(),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Add dates" })).toBeVisible();
   // The year exists now: a tab on laptop; on the phone the trip header links back to it.
   await expect(
     info.project.name === "phone"

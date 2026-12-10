@@ -57,16 +57,16 @@ test("header shows the trip; tabs switch sections", async ({ page }, info) => {
     "aria-current",
     "page",
   );
-  for (const [name, path] of [
-    ["Ideas", "/ideas"],
-    ["Costs", "/costs"],
-    ["Map", "/map"],
-    ["Itinerary", ""],
+  for (const [name, path, heading] of [
+    ["Ideas", "/ideas", "Ideas"],
+    ["Costs", "/costs", "Costs"],
+    ["Map", "/map", "Map"],
+    ["Itinerary", "", "No plans yet"],
   ] as const) {
     await tabs.getByRole("link", { name }).click();
     await expect(page).toHaveURL(`/trips/${tripId}${path}`);
     await expect(tabs.getByRole("link", { name })).toHaveAttribute("aria-current", "page");
-    await expect(page.getByRole("main").getByRole("heading", { name })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("heading", { name: heading })).toBeVisible();
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
   }
 });
