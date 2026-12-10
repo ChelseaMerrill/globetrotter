@@ -4,12 +4,14 @@ import { minorDigits } from "./convert";
 export function formatMoney(
   minor: number,
   currency: string,
-  { signed = false }: { signed?: boolean } = {},
+  { signed = false, whole = false }: { signed?: boolean; whole?: boolean } = {},
 ): string {
   const digits = minorDigits(currency);
-  const text = new Intl.NumberFormat("en", { style: "currency", currency }).format(
-    Math.abs(minor) / 10 ** digits,
-  );
+  const text = new Intl.NumberFormat("en", {
+    style: "currency",
+    currency,
+    ...(whole ? { maximumFractionDigits: 0, minimumFractionDigits: 0 } : {}),
+  }).format(Math.abs(minor) / 10 ** digits);
   if (minor < 0) return `${signed ? "−" : "-"}${text}`;
   if (signed && minor > 0) return `+${text}`;
   return text;

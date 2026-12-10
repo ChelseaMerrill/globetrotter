@@ -22,8 +22,11 @@ test("home currency persists", async ({ page }, info) => {
   try {
     await pickCurrency(page, "Euro");
     await expect(currencyRow(page)).toContainText("Euro · EUR");
-    await page.reload();
-    await expect(currencyRow(page)).toContainText("Euro · EUR");
+    // Saved, not just shown: it survives a reload once the save has finished.
+    await expect(async () => {
+      await page.reload();
+      await expect(currencyRow(page)).toContainText("Euro · EUR", { timeout: 2000 });
+    }).toPass({ timeout: 15_000 });
 
     await currencyRow(page).click();
     const sheet = page.getByRole("dialog", { name: "Home currency" });
@@ -37,6 +40,11 @@ test("home currency persists", async ({ page }, info) => {
     await page.goto("/settings"); // start clean even if a sheet was left open
     await pickCurrency(page, "US Dollar");
     await expect(currencyRow(page)).toContainText("US Dollar · USD");
+    // The row updates before the save finishes; reload to be sure USD reached the server.
+    await expect(async () => {
+      await page.reload();
+      await expect(currencyRow(page)).toContainText("US Dollar · USD", { timeout: 2000 });
+    }).toPass({ timeout: 15_000 });
   }
 });
 

@@ -9,6 +9,10 @@ describe("formatMoney", () => {
     expect(formatMoney(-21786, "USD")).toBe("-$217.86");
   });
 
+  test("whole units for headers", () => {
+    expect(formatMoney(193716, "USD", { whole: true })).toBe("$1,937");
+  });
+
   test("can show the sign for balances", () => {
     expect(formatMoney(73842, "USD", { signed: true })).toBe("+$738.42");
     expect(formatMoney(-23310, "USD", { signed: true })).toBe("−$233.10");

@@ -30,7 +30,14 @@ const deviceZones = () =>
   });
 
 /** New trip (F6, P-NewTrip). */
-export function NewTripForm({ currentYear }: { currentYear: number }) {
+export function NewTripForm({
+  currentYear,
+  presetYear,
+}: {
+  currentYear: number;
+  /** From "New trip in 2027": the default year for an undated trip. */
+  presetYear?: number | null;
+}) {
   const [state, action, pending] = useActionState<CreateTripState, FormData>(createTrip, {});
   const errors = state.errors ?? {};
 
@@ -70,7 +77,10 @@ export function NewTripForm({ currentYear }: { currentYear: number }) {
   };
 
   const length = dateMode === "dates" ? tripLengthText(startDate, endDate || startDate) : null;
-  const years = Array.from({ length: 8 }, (_, i) => currentYear - 1 + i);
+  const fileUnder = presetYear ?? currentYear;
+  const years = [
+    ...new Set([...Array.from({ length: 8 }, (_, i) => currentYear - 1 + i), fileUnder]),
+  ].sort((a, b) => a - b);
 
   return (
     <form action={submit} className={styles.form} noValidate>
@@ -162,7 +172,7 @@ export function NewTripForm({ currentYear }: { currentYear: number }) {
                 id="trip-year"
                 name="year"
                 className="input"
-                defaultValue={currentYear}
+                defaultValue={fileUnder}
                 {...invalid("trip-year", errors.year)}
               >
                 {years.map((y) => (
