@@ -221,10 +221,8 @@ test("a trip with no plans, or no dates, says what to do", async ({ page }) => {
   const empty = await makeTrip("Empty", "2027-06-12", "2027-06-21");
   await page.goto(`/trips/${empty}`);
   await expect(page.getByRole("heading", { name: "No plans yet" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Go to Ideas" })).toHaveAttribute(
-    "href",
-    `/trips/${empty}/ideas`,
-  );
+  await page.getByRole("button", { name: "Add an item" }).click();
+  await expect(page.getByRole("dialog", { name: "Add to Sat, Jun 12" })).toBeVisible();
 
   const [undated] = await sql`
     insert into trip (title, year, time_zone) values (${`E2E Itinerary Undated ${Date.now()}`}, 2027, 'UTC')
@@ -235,6 +233,112 @@ test("a trip with no plans, or no dates, says what to do", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Add dates" })).toHaveAttribute(
     "href",
     `/trips/${undated.id}/edit`,
+  );
+});
+
+test("phone: add an item with the button, then edit it", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "phone layout");
+  await page.goto(`/trips/${tripId}?day=2027-06-14`);
+  await page.getByRole("button", { name: "Add itinerary item" }).click();
+  const sheet = page.getByRole("dialog", { name: "Add to Mon, Jun 14" });
+
+  // Nothing typed: the sheet says what's missing and stays open.
+  await sheet.getByRole("button", { name: "Add to itinerary" }).click();
+  await expect(sheet.getByText("Give it a name")).toBeVisible();
+  await expect(sheet.getByText("Pick a start time, or choose All day.")).toBeVisible();
+
+  await sheet.getByLabel("Starts", { exact: true }).fill("08:00");
+  await sheet.getByLabel("Ends", { exact: true }).fill("09:00");
+  await sheet.getByLabel("Place or title").fill("Pastéis de Belém");
+  await sheet.getByText("Restaurant").click();
+  await sheet.getByLabel("Notes").fill("Get there before the line");
+  await sheet.getByRole("button", { name: "Add to itinerary" }).click();
+  await expect(sheet).toBeHidden();
+
+  const mon = plans(page, "Monday, June 14").getByRole("listitem");
+  await expect(mon).toHaveCount(3);
+  await expect(mon.first()).toContainText("Pastéis de Belém08:00 – 09:00");
+
+  await mon.first().getByRole("button").click();
+  const edit = page.getByRole("dialog", { name: "Edit Pastéis de Belém" });
+  await expect(edit.getByLabel("Notes")).toHaveValue("Get there before the line");
+  await expect(edit.getByRole("radio", { name: "Restaurant" })).toBeChecked();
+  await edit.getByLabel("Ends", { exact: true }).fill("09:30");
+  await edit.getByRole("button", { name: "Save changes" }).click();
+  await expect(edit).toBeHidden();
+  await expect(mon.first()).toContainText("08:00 – 09:30");
+});
+
+test("schedule an idea; it becomes planned", async ({ page }, info) => {
+  test.skip(info.project.name !== "phone", "once per run");
+  const [idea] = await sql`
+    insert into idea (trip_id, name, category) values (${tripId}, 'Cervejaria Ramiro', 'food')
+    returning id`;
+  await page.goto(`/trips/${tripId}?day=2027-06-16`);
+  await page.getByRole("button", { name: "Add itinerary item" }).click();
+  const sheet = page.getByRole("dialog", { name: "Add to Wed, Jun 16" });
+  await sheet
+    .getByRole("list", { name: "Ideas to schedule" })
+    .getByRole("button", { name: /Cervejaria Ramiro/ })
+    .click();
+  await expect(sheet.getByLabel("Place or title")).toHaveValue("Cervejaria Ramiro");
+  await expect(sheet.getByRole("radio", { name: "Restaurant" })).toBeChecked();
+  await sheet.getByLabel("Starts", { exact: true }).fill("20:30");
+  await sheet.getByLabel("Ends", { exact: true }).fill("22:00");
+  await sheet.getByRole("button", { name: "Add to itinerary" }).click();
+  await expect(sheet).toBeHidden();
+
+  const wed = plans(page, "Wednesday, June 16").getByRole("listitem");
+  await expect(wed).toContainText("Cervejaria Ramiro");
+  await expect(wed).toContainText("Planned");
+  const [row] = await sql`select status from idea where id = ${idea.id}`;
+  expect(row.status).toBe("planned");
+});
+
+test("laptop: tap an empty slot; add a flight and a stay", async ({ page }, info) => {
+  test.skip(info.project.name !== "laptop", "laptop layout");
+  await page.goto(`/trips/${tripId}`);
+  const cal = page.getByRole("region", { name: "Calendar" });
+
+  // The grid starts at 00:00 this week (the flight lands at 07:35), 40px an hour.
+  await plans(cal, "Wednesday, June 16")
+    .locator("..")
+    .click({ position: { x: 30, y: 15 * 40 + 10 } });
+  let sheet = page.getByRole("dialog", { name: "Add to Wed, Jun 16" });
+  await expect(sheet.getByLabel("Starts", { exact: true })).toHaveValue("15:00");
+  await expect(sheet.getByLabel("Ends", { exact: true })).toHaveValue("16:00");
+  await sheet.getByLabel("Place or title").fill("Fado in Alfama");
+  await sheet.getByRole("button", { name: "Add to itinerary" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(plans(cal, "Wednesday, June 16")).toContainText("Fado in Alfama15:00–16:00");
+
+  // A flight home: leaves Lisbon, lands in New York the next day... same day here.
+  await cal.getByRole("button", { name: "Next week" }).click();
+  await cal.getByRole("button", { name: "Add item" }).click();
+  sheet = page.getByRole("dialog", { name: "Add to Sat, Jun 19" });
+  await sheet.getByLabel("Place or title").fill("TP 209 · LIS → JFK");
+  await sheet.getByText("Transport hub").click();
+  await sheet.getByLabel("Date").fill("2027-06-21");
+  await sheet.getByLabel("Starts", { exact: true }).fill("10:35");
+  await sheet.getByLabel("Ends", { exact: true }).fill("13:20");
+  await sheet.getByText(/^Times in /).click();
+  await sheet.getByLabel("Ends in").selectOption("America/New_York");
+  await sheet.getByRole("button", { name: "Add to itinerary" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(plans(cal, "Monday, June 21")).toContainText("10:35 WEST →");
+
+  // A stay as an all-day banner.
+  await cal.getByRole("button", { name: "Add item" }).click();
+  sheet = page.getByRole("dialog", { name: "Add to Sat, Jun 19" });
+  await sheet.getByLabel("Place or title").fill("Porto flat");
+  await sheet.getByText("Lodging").click();
+  await sheet.getByRole("button", { name: "All day" }).click();
+  await expect(sheet.getByLabel("Starts", { exact: true })).toHaveCount(0);
+  await sheet.getByLabel("Until").fill("2027-06-21");
+  await sheet.getByRole("button", { name: "Add to itinerary" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(cal.getByRole("list", { name: "All day" })).toContainText(
+    "Porto flatJun 19–21 · 2 nights",
   );
 });
 

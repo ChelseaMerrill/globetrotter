@@ -110,6 +110,10 @@
 }
 
 .banner {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -176,6 +180,7 @@
 
 .col {
   position: relative;
+  cursor: copy;
 }
 
 .blocks {
@@ -184,8 +189,14 @@
   padding: 0;
 }
 
+/* The positioned slot holds a full-size button, so every block opens its item. */
+.slot {
+  position: absolute;
+}
+
 .block {
   position: absolute;
+  inset: 0;
   box-sizing: border-box;
   display: flex;
   gap: 8px;
@@ -195,6 +206,9 @@
   background: var(--ct);
   border: 1.5px solid var(--c);
   color: #2a251f;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .block .small {
@@ -258,6 +272,132 @@
   background: var(--terra);
 }
 
+.fab {
+  position: fixed;
+  right: 16px;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  z-index: 5;
+  cursor: pointer;
+}
+
+/* ---------- Empty (S-Itinerary) ---------- */
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 48px 20px;
+}
+
+.badge {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-8deg);
+  background: #fbf5ea;
+  border: 2px dashed #b59a6e;
+  color: #8a6a3a;
+}
+
+/* ---------- Add / edit sheet (P-AddItem) ---------- */
+
+.sheetForm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.group {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chips label {
+  cursor: pointer;
+}
+
+.chips label:has(:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.ideaList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ideaList li + li {
+  border-top: 1px solid var(--line);
+}
+
+.ideaList button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.picked {
+  gap: 10px;
+  padding: 4px 4px 4px 12px;
+}
+
+.zones summary {
+  cursor: pointer;
+  color: var(--ink2);
+}
+
+.zones[open] summary {
+  margin-bottom: 10px;
+}
+
+.change {
+  color: var(--terra-d);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.notes {
+  min-height: 84px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  resize: vertical;
+}
+
 /* ---------- Laptop ---------- */
 
 @media (min-width: 768px) {
@@ -318,6 +458,12 @@
   }
 
   .span {
+    box-sizing: border-box;
+    width: calc(100% - 8px);
+    border: 0;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -358,11 +504,14 @@
     left: 0;
   }
 
+  .slot:has(.blockL) {
+    margin-left: 4px;
+  }
+
   .blockL {
     flex-direction: column;
     gap: 1px;
     padding: 6px 8px;
-    margin-left: 4px;
   }
 
   .blockL .blockTitle {
