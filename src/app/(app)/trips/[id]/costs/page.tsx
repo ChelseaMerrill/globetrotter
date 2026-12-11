@@ -64,11 +64,14 @@ async function Costs({ params }: Pick<PageProps<"/trips/[id]/costs">, "params">)
           </div>
           <h2 className="h2">No costs yet</h2>
           <p className="muted" style={{ margin: 0, maxWidth: 300 }}>
-            Log what you spend as you go. Splits and balances work themselves out.
+            Log what you spend as you go — or snap a receipt and split it item by item.
           </p>
-          <div style={{ marginTop: 6 }}>
+          <div className="col" style={{ marginTop: 6, gap: 10 }}>
             <ButtonLink href={`/trips/${id}/costs/new`} icon="plus">
               Add a cost
+            </ButtonLink>
+            <ButtonLink href={`/trips/${id}/costs/scan`} variant="sec" icon="camera">
+              Scan a receipt
             </ButtonLink>
           </div>
         </div>

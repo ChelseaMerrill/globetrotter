@@ -1,6 +1,6 @@
 "use server";
 
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
@@ -115,7 +115,24 @@ export async function saveCost(
   }
   const home = rescaleShares(conversion.amountHome, cost.shares);
 
-  let receiptBlob = text(form, "removeReceipt") === "1" ? null : (current?.receiptBlob ?? null);
+  // A new cost from a receipt scan keeps the scanned photo.
+  let draft: { id: string; imageBlob: string } | undefined;
+  const draftId = text(form, "draftId");
+  if (!costId && isTripId(draftId)) {
+    [draft] = await db()
+      .select({ id: schema.receiptDraft.id, imageBlob: schema.receiptDraft.imageBlob })
+      .from(schema.receiptDraft)
+      .where(
+        and(
+          eq(schema.receiptDraft.id, draftId),
+          eq(schema.receiptDraft.tripId, tripId),
+          ne(schema.receiptDraft.state, "saved"),
+        ),
+      )
+      .limit(1);
+  }
+  const removed = text(form, "removeReceipt") === "1";
+  let receiptBlob = removed ? null : (current?.receiptBlob ?? draft?.imageBlob ?? null);
   let uploaded: string | null = null;
   const id = costId ?? crypto.randomUUID();
   const row = {
@@ -157,6 +174,14 @@ export async function saveCost(
           .insert(schema.cost)
           .values({ id, ...row, receiptBlob }),
         db().insert(schema.costShare).values(shareRows),
+        ...(draft
+          ? [
+              db()
+                .update(schema.receiptDraft)
+                .set({ state: "saved" as const, costId: id, updatedAt: new Date() })
+                .where(eq(schema.receiptDraft.id, draft.id)),
+            ]
+          : []),
       ]);
     }
   } catch (error) {
@@ -167,6 +192,8 @@ export async function saveCost(
   if (current?.receiptBlob && current.receiptBlob !== receiptBlob) {
     await deleteBlobs([current.receiptBlob]);
   }
+  // The scanned photo wasn't kept (removed or replaced).
+  if (draft && draft.imageBlob !== receiptBlob) await deleteBlobs([draft.imageBlob]);
 
   revalidatePath(`/trips/${tripId}`, "layout");
   redirect(
