@@ -23,7 +23,7 @@ export async function getOfflineUrls(): Promise<string[]> {
   const ids = trips.map((trip) => trip.id);
   if (ids.length === 0) return offlineUrls({ trips, attachments: [], receipts: [] });
 
-  const [attachments, receipts] = await Promise.all([
+  const [attachments, receipts, ideas] = await Promise.all([
     db()
       .select({
         tripId: schema.itineraryItem.tripId,
@@ -37,11 +37,16 @@ export async function getOfflineUrls(): Promise<string[]> {
       .select({ tripId: schema.cost.tripId, pathname: schema.cost.receiptBlob })
       .from(schema.cost)
       .where(and(inArray(schema.cost.tripId, ids), isNotNull(schema.cost.receiptBlob))),
+    db()
+      .select({ tripId: schema.idea.tripId, id: schema.idea.id })
+      .from(schema.idea)
+      .where(inArray(schema.idea.tripId, ids)),
   ]);
 
   return offlineUrls({
     trips,
     attachments,
     receipts: receipts.map((r) => ({ tripId: r.tripId, pathname: r.pathname! })),
+    ideas,
   });
 }

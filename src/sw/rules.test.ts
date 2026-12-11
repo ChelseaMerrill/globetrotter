@@ -19,6 +19,7 @@ describe("isOfflinePage", () => {
       `/trips/${trip}/costs`,
       `/trips/${trip}/costs/balances`,
       `/trips/${trip}/map`,
+      `/trips/${trip}/ideas/${trip}`,
     ]) {
       expect(isOfflinePage(path), path).toBe(true);
     }
@@ -32,6 +33,7 @@ describe("isOfflinePage", () => {
       `/trips/${trip}/edit`,
       `/trips/${trip}/settings`,
       `/trips/${trip}/costs/new`,
+      `/trips/${trip}/ideas/new`,
       `/trips/${trip}/costs/${trip}`,
       "/trips/not-a-trip",
       "/styleguide",

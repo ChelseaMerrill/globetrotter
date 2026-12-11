@@ -95,3 +95,41 @@ export function directionsUrl(p: { name: string; googlePlaceId?: string | null }
 export function placePhotoUrl(photoRef: string) {
   return `/place-photo?ref=${encodeURIComponent(photoRef)}`;
 }
+
+const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/**
+ * Today's line from Google's weekday descriptions ("Monday: 10:00 AM – 12:00 AM"),
+ * in the place's time zone: "Today: 10:00 AM – 12:00 AM", or null.
+ */
+export function todaysHours(hours: readonly string[] | null, timeZone: string | null, now: Date) {
+  if (!hours?.length) return null;
+  let day: string;
+  try {
+    day = new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: timeZone ?? "UTC" }).format(
+      now,
+    );
+  } catch {
+    day = weekdays[now.getUTCDay()];
+  }
+  const line = hours.find((h) => h.startsWith(`${day}:`));
+  return line ? `Today: ${line.slice(day.length + 1).trim()}` : null;
+}
+
+/** "Av. 24 de Julho 49, 1200-479 Lisboa, Portugal" → "Lisboa" (the town, for cards). */
+export function shortArea(address: string | null) {
+  if (!address) return null;
+  const parts = address
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length < 2) return parts[0] ?? null;
+  const clean = (p: string) =>
+    p
+      .replace(/^[\d\s-]+(?=\D)/, "")
+      .replace(/\s+[\d-]+$/, "")
+      .trim() || p;
+  const town = clean(parts[parts.length - 2]);
+  // "Mountain View, CA 94043, USA": the part before a state code is the town.
+  return /^[A-Z]{2,3}$/.test(town) && parts.length >= 3 ? clean(parts[parts.length - 3]) : town;
+}

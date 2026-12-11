@@ -65,6 +65,10 @@ describe("offlineUrls", () => {
         { tripId: "z", pathname: "trips/z/attachments/other.pdf", fileName: "Other.pdf" },
       ],
       receipts: [{ tripId: "b", pathname: "trips/b/receipts/receipt-x3.jpg" }],
+      ideas: [
+        { tripId: "b", id: "i1" },
+        { tripId: "z", id: "i2" },
+      ],
     });
     expect(urls).toEqual([
       "/",
@@ -75,6 +79,7 @@ describe("offlineUrls", () => {
       ...tripPages("b"),
       "/files/trips/a/attachments/ticket-x2.pdf?name=Train%20ticket.pdf",
       "/files/trips/b/receipts/receipt-x3.jpg",
+      "/trips/b/ideas/i1",
     ]);
   });
 

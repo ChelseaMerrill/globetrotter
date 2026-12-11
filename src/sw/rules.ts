@@ -22,13 +22,15 @@ const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 
 /**
  * The read-only pages that can open offline: home, years, and a trip's
- * itinerary, ideas, costs, balances and map. Forms (new, edit, settings,
+ * itinerary, ideas (and each idea), costs, balances and map. Forms (new, edit, settings,
  * a cost's edit page) are left out: they can't save without a connection.
  */
 const OFFLINE_PAGES = [
   /^\/$/,
   /^\/year\/\d{4}$/,
   new RegExp(`^/trips/${UUID}(/(ideas|costs|costs/balances|map))?$`, "i"),
+  // An idea's detail page (read-only; editing needs a connection).
+  new RegExp(`^/trips/${UUID}/ideas/${UUID}$`, "i"),
 ];
 
 export function isOfflinePage(pathname: string): boolean {
