@@ -461,6 +461,13 @@ export function CostForm({
               })()}
             </ul>
           )}
+          {method === "shares" && minor && people.length > 0 ? (
+            <SharesNote
+              total={minor}
+              count={people.reduce((a, p) => a + (shares[p.id] ?? 1), 0)}
+              currency={currency}
+            />
+          ) : null}
           <FieldError id={fid("cost-split")} message={errors.split} />
           {foreign && (
             <span className="tiny muted">
@@ -609,20 +616,42 @@ function ExactSplit({
           </li>
         ))}
       </ul>
+      {/* S-Costs "Split · exact amounts": what's left, against the total. */}
       {left !== null && (
-        <span
-          className="small"
+        <div
+          className={left === 0 ? "note-ok" : "note-warn"}
           aria-live="polite"
-          style={{ fontWeight: 600, color: left === 0 ? "var(--ok, #3f6339)" : "var(--err)" }}
+          style={{ justifyContent: "space-between", fontWeight: 600 }}
         >
-          {left === 0
-            ? "All assigned"
-            : left > 0
-              ? `${formatMoney(left, currency)} left to assign`
-              : `${formatMoney(-left, currency)} too much`}
-        </span>
+          <span>
+            {left === 0
+              ? "All assigned"
+              : left > 0
+                ? `${formatMoney(left, currency)} left to assign`
+                : `${formatMoney(-left, currency)} too much`}
+          </span>
+          <span className="num">of {formatMoney(total!, currency)}</span>
+        </div>
       )}
     </>
+  );
+}
+
+/** S-Costs "Split · shares": "7 shares · €70.00 per share". */
+function SharesNote({
+  total,
+  count,
+  currency,
+}: {
+  total: number;
+  count: number;
+  currency: string;
+}) {
+  return (
+    <div className="note-ok" aria-live="polite" style={{ fontWeight: 600 }}>
+      {count} {count === 1 ? "share" : "shares"} ·{" "}
+      {formatMoney(Math.round(total / count), currency)} per share
+    </div>
   );
 }
 

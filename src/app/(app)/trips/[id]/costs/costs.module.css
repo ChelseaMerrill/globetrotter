@@ -347,7 +347,8 @@
   margin-bottom: 2px;
 }
 
-.switch > a {
+.switch > a,
+.switch > span {
   min-height: 40px;
   border-radius: 10px;
   display: flex;
@@ -360,7 +361,8 @@
   color: var(--ink2);
 }
 
-.switch > a.switchOn {
+.switch > a.switchOn,
+.switch > span.switchOn {
   color: var(--ink);
   background: var(--card);
   box-shadow: 0 1px 3px rgba(60, 40, 20, 0.16);
@@ -378,5 +380,34 @@
 @media (min-width: 768px) {
   .switch {
     display: none;
+  }
+}
+
+/* ---------- Loading (S-Costs "Loading") ---------- */
+
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.skeletonBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+@media (min-width: 768px) {
+  .skeletonBody {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 24px;
+    margin-top: 8px;
+  }
+  .skeletonBody > :first-child {
+    flex: 999 1 640px;
+  }
+  .skeletonBody > :last-child {
+    flex: 1 1 340px;
   }
 }
