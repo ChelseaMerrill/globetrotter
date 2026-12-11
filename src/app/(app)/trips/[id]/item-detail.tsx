@@ -25,11 +25,14 @@ export function ItemDetail({
   item,
   onEdit,
   onClose,
+  onDeleted,
 }: {
   tripId: string;
   item: CalendarItem;
   onEdit: () => void;
   onClose: () => void;
+  /** After a delete: close with a toast. */
+  onDeleted: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
   // Offline it's read-only (F30): tickets and confirmation numbers still open.
@@ -47,7 +50,7 @@ export function ItemDetail({
     setDeleting(false);
     setConfirming(false);
     if (result.error) setDeleteError(result.error);
-    else onClose();
+    else onDeleted();
   };
 
   const extras = [

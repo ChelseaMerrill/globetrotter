@@ -270,6 +270,7 @@ test("phone: add an item with the button, then edit it", async ({ page }, info) 
   await expect(edit.getByRole("radio", { name: "Restaurant" })).toBeChecked();
   await edit.getByLabel("Ends", { exact: true }).fill("09:30");
   await edit.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Item saved" })).toBeVisible();
   // Saving returns to the item's detail.
   const detail = page.getByRole("dialog", { name: "Pastéis de Belém" });
   await expect(detail.getByText("Mon, Jun 14 · 08:00 – 09:30 · Lisbon time")).toBeVisible();
@@ -461,6 +462,7 @@ test("book something: confirmation, link, attachment, cost, delete", async ({ pa
   await expect(confirm).toContainText("1 link go too");
   await confirm.getByRole("button", { name: "Delete" }).click();
   await expect(detail).toBeHidden();
+  await expect(page.getByRole("status").filter({ hasText: "Item deleted" })).toBeVisible();
   await expect(
     page.getByRole("button", { name: /^Sintra day tour/ }).filter({ visible: true }),
   ).toHaveCount(0);

@@ -59,3 +59,13 @@ export function offlineUrls({
   ];
   return [...new Set(urls)];
 }
+
+/** "saved just now", "saved 2 min ago", "saved 3 h ago", "saved Jun 14" (F30, S-Itinerary). */
+export function savedAgo(at: number, now: number): string {
+  const min = Math.max(0, Math.floor((now - at) / 60_000));
+  if (min < 1) return "saved just now";
+  if (min < 60) return `saved ${min} min ago`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `saved ${h} h ago`;
+  return `saved ${new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
+}

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { Icon } from "@/components/icon";
 import { OnlineButtonLink } from "@/components/offline";
-import { SavedToast } from "./saved-toast";
+import { SavedToast } from "@/components/saved-toast";
 import styles from "../trip.module.css";
 import { BalancesPanel } from "./balances-panel";
 import { loadCosts } from "./costs-data";

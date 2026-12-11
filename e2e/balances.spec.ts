@@ -90,6 +90,9 @@ test("Flow 7: settle up", async ({ page }, info) => {
   await shot(page, "sheet");
   await sheet.getByRole("button", { name: "Record $60.00" }).click();
   await expect(sheet).toBeHidden();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Payment recorded · Alex paid Me $60.00" }),
+  ).toBeVisible();
   await expect(owes.getByRole("listitem").first()).toContainText("Alex owes Me$40.00");
   const history = page.getByRole("list", { name: "Payment history" });
   await expect(history.getByRole("listitem")).toHaveCount(1);
@@ -103,6 +106,7 @@ test("Flow 7: settle up", async ({ page }, info) => {
   await expect(edit.getByRole("status")).toContainText("That settles Alex with Me.");
   await edit.getByRole("button", { name: "Save payment" }).click();
   await expect(edit).toBeHidden();
+  await expect(page.getByRole("status").filter({ hasText: "Payment saved" })).toBeVisible();
   await expect(owes).toContainText("2 payments settle it");
 
   // Priya and Jordan pay in full: everyone's square.
@@ -134,6 +138,7 @@ test("Flow 7: settle up", async ({ page }, info) => {
   const confirm = page.getByRole("dialog", { name: "Delete Jordan’s payment?" });
   await confirm.getByRole("button", { name: "Delete" }).click();
   await expect(del).toBeHidden();
+  await expect(page.getByRole("status").filter({ hasText: "Payment deleted" })).toBeVisible();
   await expect(settled).toBeHidden();
   await expect(owes.getByRole("listitem")).toHaveText([/Jordan owes Me\s*\$100\.00/]);
   const rows = await sql`select count(*)::int as n from payment where trip_id = ${tripId}`;

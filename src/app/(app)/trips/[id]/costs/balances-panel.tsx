@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useId, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { Icon } from "@/components/icon";
 import { NEEDS_CONNECTION, SaveButton, useOnline } from "@/components/offline";
 import { ConfirmDialog, Sheet } from "@/components/overlays";
+import { SavedToast } from "@/components/saved-toast";
 import { Alert, Avatar, Button, TextInput, type Person } from "@/components/ui";
 import { deletePayment, savePayment, type PaymentState } from "@/app/trips/payment-actions";
 import type { PaymentRow } from "@/data/balances";
@@ -60,6 +61,7 @@ export function BalancesPanel({
   compact?: boolean;
 }) {
   const [open, setOpen] = useState<Open>(null);
+  const [notice, setNotice] = useState<{ message: string; n: number } | null>(null);
   // Offline, balances stay readable but payments can't be recorded or changed (F30).
   const online = useOnline();
   const who = new Map(travelers.map((t) => [t.id, t]));
@@ -222,9 +224,11 @@ export function BalancesPanel({
             today={today}
             open={open}
             onDone={() => setOpen(null)}
+            onNotice={(message) => setNotice({ message, n: Date.now() })}
           />
         )}
       </Sheet>
+      {notice && <SavedToast key={notice.n} message={notice.message} />}
     </div>
   );
 }
@@ -237,6 +241,7 @@ function PaymentForm({
   today,
   open,
   onDone,
+  onNotice,
 }: {
   tripId: string;
   travelers: PanelTraveler[];
@@ -244,17 +249,16 @@ function PaymentForm({
   debts: Debt[];
   today: string;
   open: Exclude<Open, null>;
+  /** Close the sheet. */
   onDone: () => void;
+  /** A success toast: "Payment recorded · Alex paid Me $120.00". */
+  onNotice: (message: string) => void;
 }) {
   const editing = open.kind === "edit" ? open.payment : null;
   const [state, action, pending] = useActionState(
     savePayment.bind(null, tripId, editing?.id ?? null),
     {} as PaymentState,
   );
-  useEffect(() => {
-    if (state.done) onDone();
-  }, [state.done, onDone]);
-
   const [from, setFrom] = useState(editing?.from ?? (open.kind === "new" ? open.from : ""));
   const [to, setTo] = useState(editing?.to ?? (open.kind === "new" ? open.to : ""));
   const [amount, setAmount] = useState(editing ? toText(editing.amount, currency) : "");
@@ -272,6 +276,21 @@ function PaymentForm({
     (editing && editing.from === from && editing.to === to ? editing.amount : 0);
   const minor = parseMoney(amount, currency);
   const effect = minor && minor > 0 && from !== to ? paymentEffect(owes, minor) : null;
+
+  // Once per save, whatever re-renders follow.
+  const handled = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!state.done || handled.current === state.done) return;
+    handled.current = state.done;
+    onNotice(
+      editing
+        ? "Payment saved"
+        : `Payment recorded · ${name(from)} paid ${name(to)} ${minor ? money(minor) : ""}`.trim(),
+    );
+    onDone();
+    // Only on a new save; the message uses the values that were saved.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.done]);
 
   return (
     <form action={action} className={`col ${s.form}`} noValidate>
@@ -402,7 +421,10 @@ function PaymentForm({
               setConfirm(false);
               const r = await deletePayment(tripId, editing.id);
               if (r.error) setDeleteError(r.error);
-              else onDone();
+              else {
+                onNotice("Payment deleted");
+                onDone();
+              }
             }}
             title={`Delete ${name(editing.from)}’s payment?`}
             consequence={`${money(editing.amount)} to ${name(editing.to)} on ${longDate.format(utc(editing.date))}. Balances change as if it never happened.`}

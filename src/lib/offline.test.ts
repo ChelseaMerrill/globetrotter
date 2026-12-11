@@ -3,6 +3,7 @@ import {
   OFFLINE_TRIP_LIMIT,
   offlineTrips,
   offlineUrls,
+  savedAgo,
   tripPages,
   type OfflineTrip,
 } from "./offline";
@@ -96,4 +97,15 @@ describe("offlineUrls", () => {
       "/trips/a/map",
     ]);
   });
+});
+
+test("saved ago", () => {
+  const at = new Date("2027-06-14T09:00:00").getTime();
+  const later = (min: number) => at + min * 60_000;
+  expect(savedAgo(at, later(0.5))).toBe("saved just now");
+  expect(savedAgo(at, later(2))).toBe("saved 2 min ago");
+  expect(savedAgo(at, later(59))).toBe("saved 59 min ago");
+  expect(savedAgo(at, later(185))).toBe("saved 3 h ago");
+  expect(savedAgo(at, later(60 * 30))).toBe("saved Jun 14");
+  expect(savedAgo(at, at - 5000)).toBe("saved just now");
 });
