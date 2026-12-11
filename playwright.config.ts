@@ -46,7 +46,7 @@ export default defineConfig({
       url: `http://localhost:${port}`,
       reuseExistingServer: !process.env.CI,
       // Canned receipt readings and Places results in tests (src/data/receipt-reader.ts, places.ts).
-      env: { RECEIPT_READER: "fake", PLACES_PROVIDER: "fake" },
+      env: { RECEIPT_READER: "fake", PLACES_PROVIDER: "fake", MAPS_PROVIDER: "fake" },
     },
     {
       // A production build, so the service worker registers (see e2e/offline.spec.ts).
