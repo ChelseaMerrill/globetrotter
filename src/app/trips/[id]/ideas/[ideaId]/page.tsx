@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui";
-import { getIdea } from "@/data/ideas";
+import { getIdea, ideaSchedule } from "@/data/ideas";
+import { getItinerary } from "@/data/itinerary";
+import { getTrip } from "@/data/trips";
+import { todayIn } from "@/lib/home";
+import { scheduleDays } from "@/lib/schedule";
 import { IdeaDetail } from "./idea-detail";
 
 export const metadata: Metadata = { title: "Idea · Globetrotter" };
@@ -29,7 +33,25 @@ export default function IdeaPage({ params }: PageProps<"/trips/[id]/ideas/[ideaI
 
 async function Idea({ params }: Pick<PageProps<"/trips/[id]/ideas/[ideaId]">, "params">) {
   const { id, ideaId } = await params;
-  const idea = await getIdea(id, ideaId);
-  if (!idea) notFound();
-  return <IdeaDetail tripId={id} idea={idea} />;
+  const [idea, trip, schedule, { items }] = await Promise.all([
+    getIdea(id, ideaId),
+    getTrip(id),
+    ideaSchedule(id, ideaId),
+    getItinerary(id),
+  ]);
+  if (!idea || !trip) notFound();
+  const days = trip.startDate
+    ? scheduleDays(items, trip.startDate, trip.endDate ?? trip.startDate, trip.timeZone)
+    : [];
+  return (
+    <IdeaDetail
+      tripId={id}
+      idea={idea}
+      schedule={schedule}
+      days={days}
+      items={items}
+      today={todayIn(trip.timeZone, new Date())}
+      tripZone={trip.timeZone}
+    />
+  );
 }

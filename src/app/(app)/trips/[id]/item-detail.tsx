@@ -142,7 +142,7 @@ export function ItemDetail({
 
       {item.ideaId && item.ideaName && (
         <Row icon="ideas" label="From idea">
-          <Link href={`/trips/${tripId}/ideas`} style={{ fontWeight: 600 }}>
+          <Link href={`/trips/${tripId}/ideas/${item.ideaId}`} style={{ fontWeight: 600 }}>
             {item.ideaName}
           </Link>
         </Row>

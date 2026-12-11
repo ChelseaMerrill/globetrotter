@@ -71,10 +71,10 @@ export async function saveItem(
     if (!trip) return gone;
 
     // Only an idea from this trip can be linked.
-    let idea: { id: string; status: string } | undefined;
+    let idea: { id: string; status: string; placeId: string | null } | undefined;
     if (ideaId) {
       [idea] = await db()
-        .select({ id: schema.idea.id, status: schema.idea.status })
+        .select({ id: schema.idea.id, status: schema.idea.status, placeId: schema.idea.placeId })
         .from(schema.idea)
         .where(and(eq(schema.idea.id, ideaId), eq(schema.idea.tripId, tripId)))
         .limit(1);
@@ -85,7 +85,14 @@ export async function saveItem(
       await db().batch([
         db()
           .insert(schema.itineraryItem)
-          .values({ id, tripId, ...fields, ideaId: idea?.id ?? null }),
+          // The idea's place comes along, for directions and the map pin.
+          .values({
+            id,
+            tripId,
+            ...fields,
+            ideaId: idea?.id ?? null,
+            placeId: idea?.placeId ?? null,
+          }),
         ...(links.value.length ? [db().insert(schema.itemLink).values(linkRows(id))] : []),
         ...(idea?.status === "idea"
           ? [
