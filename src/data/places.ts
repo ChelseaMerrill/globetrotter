@@ -2,6 +2,7 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { cacheLife } from "next/cache";
 import { db, schema } from "@/db";
+import { failIfAsked } from "./faults";
 import { priceLevelNumber, suggestCategory, type PlaceHit, type PlaceInfo } from "@/lib/places";
 
 /**
@@ -60,7 +61,14 @@ async function destinationCenter(name: string) {
 export async function searchPlaces(query: string, destinations: string[]): Promise<SearchResult> {
   const q = query.trim().slice(0, 200);
   if (!q) return { ok: true, hits: [] };
-  if (fake()) return { ok: true, hits: fakeHits(q) };
+  if (fake()) {
+    // Tests reach the "Places isn't responding" state with failSections(["places"]).
+    const down = await failIfAsked("places").then(
+      () => false,
+      () => true,
+    );
+    return down ? { ok: false, reason: "unavailable" } : { ok: true, hits: fakeHits(q) };
+  }
   if (!key()) return { ok: false, reason: "not-set-up" };
   try {
     const center = destinations[0] ? await destinationCenter(destinations[0]) : null;
