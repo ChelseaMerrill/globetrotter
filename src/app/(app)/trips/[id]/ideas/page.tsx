@@ -1,27 +1,17 @@
 import { Suspense } from "react";
 import { Icon } from "@/components/icon";
 import { OnlineButtonLink } from "@/components/offline";
-import { Skeleton } from "@/components/ui";
 import { listIdeas } from "@/data/ideas";
 import { SavedToast } from "../costs/saved-toast";
 import styles from "../trip.module.css";
+import { BoardSkeleton } from "./board-skeleton";
 import { IdeasBoard } from "./ideas-board";
 
 /** Ideas (F8, F9): the board of pinned ideas, filterable by category and status. */
 export default function IdeasPage({ params, searchParams }: PageProps<"/trips/[id]/ideas">) {
   return (
     <main className={`page ${styles.main}`}>
-      <Suspense
-        fallback={
-          <div className="col" style={{ gap: 12 }} aria-busy="true">
-            <Skeleton width="60%" height={32} />
-            <div className="row" style={{ gap: 12, alignItems: "flex-start" }}>
-              <Skeleton width="50%" height={220} />
-              <Skeleton width="50%" height={160} />
-            </div>
-          </div>
-        }
-      >
+      <Suspense fallback={<BoardSkeleton />}>
         <Ideas params={params} />
       </Suspense>
       <Suspense>

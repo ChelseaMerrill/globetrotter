@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useId, useState } from "react";
 import { Icon } from "@/components/icon";
 import { SaveButton } from "@/components/offline";
-import { Alert } from "@/components/ui";
+import { Alert, Button } from "@/components/ui";
 import { findPlaces, pickPlace, saveIdea, type IdeaState } from "@/app/trips/idea-actions";
 import type { DetailsResult, SearchResult } from "@/data/places";
 import { placeCategories, type PlaceCategory } from "@/lib/categories";
@@ -28,12 +28,14 @@ export function AddIdea({ tripId }: { tripId: string }) {
   const [category, setCategory] = useState<PlaceCategory | "">("");
   const [notes, setNotes] = useState("");
 
-  // Results are kept with the query they were for; anything else is loading.
+  // Results are kept with the query (and attempt) they were for; anything else is loading.
   const wanted = query.trim();
+  const [attempt, setAttempt] = useState(0);
+  const searchKey = `${attempt}:${wanted}`;
   const [fetched, setFetched] = useState<{ key: string; result: SearchResult } | null>(null);
   const search: Search = !wanted
     ? { state: "idle" }
-    : fetched?.key === wanted
+    : fetched?.key === searchKey
       ? fetched.result
       : { state: "loading" };
   useEffect(() => {
@@ -44,13 +46,13 @@ export function AddIdea({ tripId }: { tripId: string }) {
         ok: false,
         reason: "unavailable",
       }));
-      if (live) setFetched({ key: wanted, result });
+      if (live) setFetched({ key: `${attempt}:${wanted}`, result });
     }, 350);
     return () => {
       live = false;
       clearTimeout(t);
     };
-  }, [tripId, wanted, picked, byName]);
+  }, [tripId, wanted, attempt, picked, byName]);
 
   async function pick(googlePlaceId: string) {
     setPickError(null);
@@ -170,22 +172,45 @@ export function AddIdea({ tripId }: { tripId: string }) {
                 </p>
               </>
             )}
-            {"ok" in search && (
-              <div className={s.fallback} role={search.ok ? undefined : "status"}>
-                {!search.ok ? (
-                  <p className="small" style={{ margin: 0 }}>
-                    {search.reason === "not-set-up"
-                      ? "Place search isn’t set up yet."
-                      : "Couldn’t reach Google Places."}
-                  </p>
-                ) : search.hits.length === 0 ? (
+            {"ok" in search && !search.ok && (
+              <>
+                {/* S-Ideas "Error · Places search failed". */}
+                <Alert
+                  title={
+                    search.reason === "not-set-up"
+                      ? "Place search isn’t set up yet"
+                      : "Google Places isn’t responding"
+                  }
+                  action={
+                    search.reason === "unavailable" && (
+                      <Button
+                        variant="sec"
+                        small
+                        icon="retry"
+                        onClick={() => setAttempt((a) => a + 1)}
+                      >
+                        Retry
+                      </Button>
+                    )
+                  }
+                >
+                  You can still save it by name and add details later.
+                </Alert>
+                <Button variant="sec" block onClick={addByName}>
+                  Save “{wanted}” as text only
+                </Button>
+              </>
+            )}
+            {"ok" in search && search.ok && (
+              <div className={s.fallback}>
+                {search.hits.length === 0 ? (
                   <p className="small" style={{ margin: 0 }}>
                     No places found for “{wanted}”.
                   </p>
                 ) : null}
                 <button type="button" className="btn ghost sm" onClick={addByName}>
                   <Icon name="plus" size="s" />
-                  {search.ok && search.hits.length ? "Not listed? " : ""}Add “{wanted}” by name
+                  {search.hits.length ? "Not listed? " : ""}Add “{wanted}” by name
                 </button>
               </div>
             )}

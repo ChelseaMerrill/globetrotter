@@ -122,6 +122,7 @@ export function IdeasBoard({ tripId, ideas }: { tripId: string; ideas: IdeaRow[]
                   <IdeaPhoto
                     photoRef={idea.photoRef}
                     category={idea.category}
+                    name={idea.name}
                     className={s.photo}
                   />
                   <span className={s.pill}>
