@@ -39,11 +39,14 @@ export function ConnectionBanner() {
   const online = useOnline();
   const path = usePathname();
   if (online) return null;
-  return (
-    <OfflineBanner>
-      {/\/map$/.test(path) ? "You’re offline — the map needs a connection." : undefined}
-    </OfflineBanner>
-  );
+  return <OfflineBanner>{bannerText(path)}</OfflineBanner>;
+}
+
+/** Per-screen wording (S-Entry, S-Map); otherwise the banner's general line. */
+function bannerText(path: string): string | undefined {
+  if (path === "/") return "Offline · showing your saved trips. New trips need a connection.";
+  if (/\/map$/.test(path)) return "You’re offline — the map needs a connection.";
+  return undefined;
 }
 
 /* ---------- Saved copy ---------- */

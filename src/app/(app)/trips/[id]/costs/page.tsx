@@ -1,11 +1,11 @@
 import { Suspense } from "react";
 import { Icon } from "@/components/icon";
 import { OnlineButtonLink } from "@/components/offline";
-import { Skeleton } from "@/components/ui";
 import { SavedToast } from "./saved-toast";
 import styles from "../trip.module.css";
 import { BalancesPanel } from "./balances-panel";
 import { loadCosts } from "./costs-data";
+import { CostsSkeleton } from "./costs-skeleton";
 import { CostsSwitch } from "./costs-switch";
 import { CostsView } from "./costs-view";
 
@@ -16,15 +16,7 @@ import { CostsView } from "./costs-view";
 export default function CostsPage({ params, searchParams }: PageProps<"/trips/[id]/costs">) {
   return (
     <main className={`page ${styles.main}`}>
-      <Suspense
-        fallback={
-          <div className="col" style={{ gap: 10 }} aria-busy="true">
-            <Skeleton width="100%" height={180} />
-            <Skeleton width="100%" height={96} />
-            <Skeleton width="100%" height={96} />
-          </div>
-        }
-      >
+      <Suspense fallback={<CostsSkeleton current="costs" />}>
         <Costs params={params} />
       </Suspense>
       <Suspense>
@@ -36,7 +28,7 @@ export default function CostsPage({ params, searchParams }: PageProps<"/trips/[i
 
 const messages = {
   added: "Cost saved",
-  updated: "Changes saved",
+  updated: "Cost saved",
   deleted: "Cost deleted",
 } as const;
 

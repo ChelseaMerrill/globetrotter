@@ -33,12 +33,25 @@
 
 .grid {
   display: grid;
+  /* minmax(0, …): a long word never widens the page (200% zoom). */
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
 }
 
 .card:hover .cover,
 .card:hover :global(.wash) {
   filter: brightness(1.04);
+}
+
+/* S-Long: titles wrap to three lines, then truncate (the trip header has it in full). */
+.cardTitle {
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 
 .cover {
@@ -67,6 +80,13 @@
   background: #fbf5ea;
 }
 
+/* "Passport" and its counts share a row until there's no room (200% zoom). */
+.passport > :global(.row):first-child {
+  flex-wrap: wrap;
+  column-gap: 10px;
+  row-gap: 2px;
+}
+
 .stamps {
   list-style: none;
   margin: 0;
@@ -87,7 +107,8 @@
 .figures {
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* Four across, fewer when narrow (200% zoom) so labels never overlap. */
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
   gap: 6px;
   border-top: 1px solid var(--line);
   padding-top: 12px;
@@ -114,6 +135,11 @@
   background: #fbf5ea;
   border: 2px dashed #b59a6e;
   color: #8a6a3a;
+}
+
+/* Laptop-only parts of the loading skeleton. */
+.wideOnly {
+  display: none;
 }
 
 @media (min-width: 640px) {
@@ -155,5 +181,8 @@
   }
   .fab {
     display: none;
+  }
+  .wideOnly {
+    display: flex;
   }
 }

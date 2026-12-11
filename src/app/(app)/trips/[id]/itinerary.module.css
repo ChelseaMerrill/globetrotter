@@ -129,6 +129,23 @@
   font-size: 14px;
 }
 
+/* A long stay's name gives way (ellipsis) before its dates and "ALL DAY" do (S-Long). */
+.banner > * {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.banner strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 0 1 auto;
+}
+
+.banner .soft {
+  flex: 1 0 auto;
+}
+
 .ink {
   color: var(--c);
   display: inline-flex;
@@ -586,6 +603,16 @@
     font-size: 13.5px;
     white-space: nowrap;
     overflow: hidden;
+  }
+
+  .span > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .span > span + span {
+    flex-shrink: 3;
   }
 
   .laptopGrid {

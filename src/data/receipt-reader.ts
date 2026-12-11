@@ -86,6 +86,7 @@ export async function readReceiptImage(
  */
 function fakeReading(hint: string): ReadResult {
   if (hint.includes("blurry")) return { ok: false, reason: "unreadable" };
+  if (hint.includes("unreachable")) return { ok: false, reason: "unavailable" };
   const partial = hint.includes("partial");
   return {
     ok: true,

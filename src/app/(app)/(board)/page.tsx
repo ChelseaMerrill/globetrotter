@@ -2,11 +2,14 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Icon } from "@/components/icon";
 import { OnlineButtonLink, OnlineLink } from "@/components/offline";
-import { PassportStamp, Skeleton } from "@/components/ui";
+import { PassportStamp } from "@/components/ui";
 import { getHome, type HomeData } from "@/data/home";
 import { formatMoneyCompact } from "@/lib/money/format";
+import { OFFLINE_TRIP_LIMIT } from "@/lib/offline";
 import { stampFor, TripCard } from "../trip-card";
 import styles from "../home.module.css";
+import { OfflineOnly } from "./offline-only";
+import { HomeSkeleton } from "./skeletons";
 
 /** Home (F2, F3; P-Home, L-Home, S-Entry). */
 export default function Home() {
@@ -42,8 +45,13 @@ async function HomeContent() {
           </div>
           {home.comingUp.length > 0 ? (
             <div className={styles.grid}>
-              {home.comingUp.map((t) => (
-                <TripCard key={t.id} trip={t} coverHeight={170} />
+              {home.comingUp.map((t, i) => (
+                <TripCard
+                  key={t.id}
+                  trip={t}
+                  coverHeight={170}
+                  savedOffline={i < OFFLINE_TRIP_LIMIT}
+                />
               ))}
             </div>
           ) : (
@@ -77,6 +85,14 @@ async function HomeContent() {
               ))}
             </div>
           </section>
+        )}
+
+        {notSaved(home) && (
+          <OfflineOnly>
+            <p className="small muted" style={{ margin: 0 }}>
+              {notSaved(home)}
+            </p>
+          </OfflineOnly>
         )}
       </div>
 
@@ -156,6 +172,14 @@ function Passport({ home }: { home: HomeData }) {
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+/** Offline, which cards won't open: only coming-up trips are saved (F30, S-Entry). */
+function notSaved({ past, someday }: HomeData): string | null {
+  if (past.length > 0 && someday.length > 0) return "Someday and past trips aren’t saved offline.";
+  if (past.length > 0) return "Past trips aren’t saved offline.";
+  if (someday.length > 0) return "Someday trips aren’t saved offline.";
+  return null;
+}
+
 /** S-Entry · Home first use. */
 function FirstUse() {
   return (
@@ -173,18 +197,6 @@ function FirstUse() {
       <OnlineButtonLink href="/trips/new" icon="plus" style={{ marginTop: 6 }}>
         Plan a trip
       </OnlineButtonLink>
-    </div>
-  );
-}
-
-/** S-Entry · Home loading. */
-function HomeSkeleton() {
-  return (
-    <div className="col" style={{ gap: 18 }} aria-busy="true">
-      <Skeleton width="45%" height={18} />
-      <Skeleton width="100%" height={200} />
-      <Skeleton width="60%" height={14} />
-      <Skeleton width="100%" height={160} light />
     </div>
   );
 }

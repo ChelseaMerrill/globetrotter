@@ -450,14 +450,14 @@ test("book something: confirmation, link, attachment, cost, delete", async ({ pa
 
   await files.getByRole("button", { name: "Remove Sintra-tickets.pdf" }).click();
   await page
-    .getByRole("dialog", { name: "Remove Sintra-tickets.pdf?" })
+    .getByRole("dialog", { name: "Remove “Sintra-tickets.pdf”?" })
     .getByRole("button", { name: "Remove" })
     .click();
   await expect(files).toHaveCount(0);
 
   // Delete the item: it leaves the calendar; the cost stays, unlinked; the booked idea stays booked.
   await detail.getByRole("button", { name: "Delete item" }).click();
-  const confirm = page.getByRole("dialog", { name: "Delete Sintra day tour?" });
+  const confirm = page.getByRole("dialog", { name: "Delete “Sintra day tour”?" });
   await expect(confirm).toContainText("1 link go too");
   await confirm.getByRole("button", { name: "Delete" }).click();
   await expect(detail).toBeHidden();

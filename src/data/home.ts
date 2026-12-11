@@ -1,6 +1,7 @@
 import "server-only";
 import { asc, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { failIfAsked } from "@/data/faults";
 import { getHomeCurrency } from "@/data/settings";
 import { requireOwner } from "@/lib/auth-guard";
 import { arrangeTrips, todayIn, travelStats, tripStatus } from "@/lib/home";
@@ -43,6 +44,7 @@ async function loadCardTrips(year?: number) {
 /** Everything Home shows (F2, F3): arranged trip cards and passport stats. */
 export async function getHome() {
   await requireOwner();
+  await failIfAsked("home");
   const [trips, homeCurrency] = await Promise.all([loadCardTrips(), getHomeCurrency()]);
   const now = new Date();
   return {
@@ -58,6 +60,7 @@ export type HomeData = Awaited<ReturnType<typeof getHome>>;
 /** One year (F5, P-Year): summary, dated trips by month, then Someday. */
 export async function getYear(year: number) {
   await requireOwner();
+  await failIfAsked("year");
   const [trips, homeCurrency] = await Promise.all([loadCardTrips(year), getHomeCurrency()]);
   const now = new Date();
   const withStatus = trips.map((t) => ({ ...t, status: tripStatus(t, todayIn(t.timeZone, now)) }));

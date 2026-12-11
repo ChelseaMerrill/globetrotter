@@ -3,14 +3,19 @@ import { placeCategories, type PlaceCategory } from "@/lib/categories";
 import { ideaStatuses, type IdeaStatus } from "@/lib/ideas";
 import { placePhotoUrl } from "@/lib/places";
 
-/** The place's Google photo, or a category-colored block when there is none. */
+/**
+ * The place's Google photo, or a category-colored block when there is none:
+ * with the idea's name on it when given (S-Ideas "Idea without a photo"), else the category icon.
+ */
 export function IdeaPhoto({
   photoRef,
   category,
+  name,
   className,
 }: {
   photoRef: string | null;
   category: PlaceCategory;
+  name?: string;
   className?: string;
 }) {
   if (photoRef) {
@@ -20,7 +25,13 @@ export function IdeaPhoto({
   const c = placeCategories[category];
   return (
     <span className={`${className ?? ""} c-${c.tone}`} data-fallback="" aria-hidden="true">
-      <Icon name={c.icon} size="xl" />
+      {name ? (
+        <span className="disp" data-name="">
+          {name}
+        </span>
+      ) : (
+        <Icon name={c.icon} size="xl" />
+      )}
     </span>
   );
 }

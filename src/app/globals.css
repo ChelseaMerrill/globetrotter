@@ -11,6 +11,18 @@ body {
   outline-offset: 2px;
 }
 
+/* Buttons never push the page sideways; very narrow (200% zoom on a phone), labels wrap. */
+.btn {
+  max-width: 100%;
+}
+@media (max-width: 359px) {
+  .btn {
+    white-space: normal;
+    line-height: 1.2;
+    text-align: center;
+  }
+}
+
 /* Native <dialog> versions of the board's .sheet and .dialog. */
 dialog.sheet,
 dialog.dialog {

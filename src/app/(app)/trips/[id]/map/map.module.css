@@ -246,6 +246,19 @@
   }
 }
 
+/* Very narrow (200% zoom on a phone): the empty card fits the map instead of being cut off. */
+@media (max-width: 359px) {
+  .bottom {
+    left: 6px;
+    right: 6px;
+    bottom: 6px;
+  }
+  .empty {
+    width: 100%;
+    padding: 12px 8px;
+  }
+}
+
 .bubble {
   position: absolute;
   transform: translate(-50%, -50%);

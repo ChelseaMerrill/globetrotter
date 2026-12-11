@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, eq, isNotNull, notExists } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireOwner } from "@/lib/auth-guard";
+import { failIfAsked } from "./faults";
 import type { MapPlace } from "@/lib/map";
 import { isTripId } from "./trips";
 
@@ -11,6 +12,7 @@ import { isTripId } from "./trips";
  */
 export async function getMapPlaces(tripId: string): Promise<MapPlace[]> {
   await requireOwner();
+  await failIfAsked("map");
   if (!isTripId(tripId)) return [];
   const i = schema.itineraryItem;
   const p = schema.place;

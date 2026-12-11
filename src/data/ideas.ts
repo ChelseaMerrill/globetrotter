@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, desc, eq, min } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireOwner } from "@/lib/auth-guard";
+import { failIfAsked } from "./faults";
 import { isTripId } from "./trips";
 
 const columns = {
@@ -34,6 +35,7 @@ const scheduled = () =>
 /** A trip's ideas, newest first, with their cached Google place details (F9). */
 export async function listIdeas(tripId: string) {
   await requireOwner();
+  await failIfAsked("ideas");
   if (!isTripId(tripId)) return [];
   const s = scheduled();
   return db()
@@ -50,6 +52,7 @@ export type IdeaRow = Awaited<ReturnType<typeof listIdeas>>[number];
 /** One idea, for its detail page (F16). */
 export async function getIdea(tripId: string, ideaId: string): Promise<IdeaRow | null> {
   await requireOwner();
+  await failIfAsked("ideas");
   if (!isTripId(tripId) || !isTripId(ideaId)) return null;
   const s = scheduled();
   const [row] = await db()

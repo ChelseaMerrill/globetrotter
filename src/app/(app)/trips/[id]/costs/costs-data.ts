@@ -2,12 +2,14 @@ import "server-only";
 import { notFound } from "next/navigation";
 import { balancesFor, listPayments } from "@/data/balances";
 import { listCosts } from "@/data/costs";
+import { failIfAsked } from "@/data/faults";
 import { getHomeCurrency } from "@/data/settings";
 import { getTrip } from "@/data/trips";
 import { todayIn } from "@/lib/home";
 
 /** Everything the Costs and Balances views show, loaded together. */
 export async function loadCosts(id: string) {
+  await failIfAsked("costs");
   const trip = await getTrip(id);
   if (!trip) notFound();
   const [costs, payments, currency] = await Promise.all([

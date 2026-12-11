@@ -6,7 +6,8 @@
 /* Phone (P-Home): title + settings on top, years scroll sideways below. */
 .header {
   display: grid;
-  grid-template-columns: 1fr auto;
+  /* minmax(0, …): at 200% zoom the brand gives way instead of widening the page. */
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
     "brand settings"
     "nav nav";
@@ -21,6 +22,10 @@
   font-weight: 600;
   color: var(--ink);
   text-decoration: none;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .settings {
@@ -41,8 +46,10 @@
   margin: 0;
   display: flex;
   gap: 8px;
-  padding: 2px 16px 10px;
+  padding: 2px 48px 10px 16px;
   overflow-x: auto;
+  /* S-Long: the bar fades out on the right, a hint that it scrolls; the end padding keeps + clear. */
+  mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
   scrollbar-width: none;
   scroll-snap-type: x proximity;
 }
@@ -90,6 +97,7 @@
   .tabs {
     padding: 0;
     overflow: visible;
+    mask-image: none;
     flex-wrap: wrap;
   }
 }

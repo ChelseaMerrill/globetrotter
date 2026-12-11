@@ -64,7 +64,17 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  aspect-ratio: 5 / 3;
+  aspect-ratio: 1;
+  max-height: 190px;
+}
+
+/* No photo: the idea's name on its category color (S-Ideas "Idea without a photo"). */
+.photo [data-name] {
+  padding: 0 10px;
+  font-size: 18px;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .pill {
