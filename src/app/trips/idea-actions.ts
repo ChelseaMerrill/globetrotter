@@ -1,13 +1,13 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { placeDetails, searchPlaces, type DetailsResult, type SearchResult } from "@/data/places";
 import { isTripId } from "@/data/trips";
 import { assertOwner } from "@/lib/auth-guard";
-import { parseIdeaInput, type IdeaErrors } from "@/lib/ideas";
+import { ideaStatuses, parseIdeaInput, type IdeaErrors, type IdeaStatus } from "@/lib/ideas";
 
 /** Places search for Add idea, biased to the trip's destinations (F8). */
 export async function findPlaces(tripId: string, query: string): Promise<SearchResult> {
@@ -71,4 +71,82 @@ export async function saveIdea(
   }
   revalidatePath(`/trips/${tripId}`, "layout");
   redirect(`/trips/${tripId}/ideas?saved=added&n=${Date.now().toString(36)}`);
+}
+
+const gone = "That idea is gone.";
+const isIdea = (tripId: string, ideaId: string) =>
+  and(eq(schema.idea.id, ideaId), eq(schema.idea.tripId, tripId));
+
+/** Edit an idea's name, category and notes (its place stays). */
+export async function updateIdea(
+  tripId: string,
+  ideaId: string,
+  _prev: IdeaState,
+  form: FormData,
+): Promise<IdeaState & { done?: number }> {
+  await assertOwner();
+  if (!isTripId(tripId) || !isTripId(ideaId)) return { errors: { form: gone } };
+  const text = (k: string) => String(form.get(k) ?? "");
+  const parsed = parseIdeaInput({
+    name: text("name"),
+    category: text("category"),
+    notes: text("notes"),
+    placeId: "",
+  });
+  if (!parsed.ok) return { errors: parsed.errors };
+  const { name, category, notes } = parsed.value;
+  try {
+    const updated = await db()
+      .update(schema.idea)
+      .set({ name, category, notes, updatedAt: new Date() })
+      .where(isIdea(tripId, ideaId))
+      .returning({ id: schema.idea.id });
+    if (!updated.length) return { errors: { form: gone } };
+  } catch (error) {
+    console.error("updateIdea failed", error);
+    return { errors: { form: "Couldn’t save. Check your connection and try again." } };
+  }
+  revalidatePath(`/trips/${tripId}`, "layout");
+  return { done: Date.now() };
+}
+
+/** Idea · Planned · Booked · Done (F9). */
+export async function setIdeaStatus(
+  tripId: string,
+  ideaId: string,
+  status: IdeaStatus,
+): Promise<{ error?: string }> {
+  await assertOwner();
+  if (!isTripId(tripId) || !isTripId(ideaId) || !(status in ideaStatuses)) return { error: gone };
+  try {
+    const updated = await db()
+      .update(schema.idea)
+      .set({ status, updatedAt: new Date() })
+      .where(isIdea(tripId, ideaId))
+      .returning({ id: schema.idea.id });
+    if (!updated.length) return { error: gone };
+  } catch (error) {
+    console.error("setIdeaStatus failed", error);
+    return { error: "Couldn’t change the status. Check your connection and try again." };
+  }
+  revalidatePath(`/trips/${tripId}`, "layout");
+  return {};
+}
+
+/** Delete an idea. A scheduled item stays in the itinerary, unlinked. */
+export async function deleteIdea(tripId: string, ideaId: string): Promise<{ error?: string }> {
+  await assertOwner();
+  if (!isTripId(tripId) || !isTripId(ideaId)) return { error: gone };
+  try {
+    const deleted = await db()
+      .delete(schema.idea)
+      .where(isIdea(tripId, ideaId))
+      .returning({ id: schema.idea.id });
+    if (!deleted.length) return { error: gone };
+  } catch (error) {
+    console.error("deleteIdea failed", error);
+    return { error: "Couldn’t delete it. Check your connection and try again." };
+  }
+  revalidatePath(`/trips/${tripId}`, "layout");
+  redirect(`/trips/${tripId}/ideas?saved=deleted&n=${Date.now().toString(36)}`);
 }

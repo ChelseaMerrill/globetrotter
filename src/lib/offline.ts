@@ -39,10 +39,12 @@ export function offlineUrls({
   trips,
   attachments,
   receipts,
+  ideas = [],
 }: {
   trips: OfflineTrip[];
   attachments: { tripId: string; pathname: string; fileName: string }[];
   receipts: { tripId: string; pathname: string }[];
+  ideas?: { tripId: string; id: string }[];
 }): string[] {
   const ids = new Set(trips.map((t) => t.id));
   const urls = [
@@ -53,6 +55,7 @@ export function offlineUrls({
       .filter((a) => ids.has(a.tripId))
       .map((a) => attachmentHref(fileUrl(a.pathname), a.fileName)),
     ...receipts.filter((r) => ids.has(r.tripId)).map((r) => fileUrl(r.pathname)),
+    ...ideas.filter((i) => ids.has(i.tripId)).map((i) => `/trips/${i.tripId}/ideas/${i.id}`),
   ];
   return [...new Set(urls)];
 }

@@ -39,3 +39,32 @@ export function parseIdeaInput(raw: {
     },
   };
 }
+
+export const ideaStatuses = {
+  idea: "Idea",
+  planned: "Planned",
+  booked: "Booked",
+  done: "Done",
+} as const;
+export type IdeaStatus = keyof typeof ideaStatuses;
+
+export type IdeaFilter = { category: PlaceCategory | "all"; status: IdeaStatus | "all" };
+
+/** Ideas matching the category and status filters (F9). */
+export function filterIdeas<T extends { category: PlaceCategory; status: IdeaStatus }>(
+  ideas: readonly T[],
+  f: IdeaFilter,
+): T[] {
+  return ideas.filter(
+    (i) =>
+      (f.category === "all" || i.category === f.category) &&
+      (f.status === "all" || i.status === f.status),
+  );
+}
+
+/** How many ideas are in each category, in the app's category order, skipping empty ones. */
+export function categoryCounts(ideas: readonly { category: PlaceCategory }[]) {
+  return (Object.keys(placeCategories) as PlaceCategory[])
+    .map((category) => ({ category, count: ideas.filter((i) => i.category === category).length }))
+    .filter((c) => c.count > 0);
+}
