@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Skeleton } from "@/components/ui";
 import { BalancesPanel } from "../balances-panel";
 import { loadCosts } from "../costs-data";
+import { CostsSkeleton } from "../costs-skeleton";
 import { CostsSwitch } from "../costs-switch";
 import styles from "../../trip.module.css";
 
@@ -12,14 +12,7 @@ export const metadata: Metadata = { title: "Balances · Globetrotter" };
 export default function BalancesPage({ params }: PageProps<"/trips/[id]/costs/balances">) {
   return (
     <main className={`page ${styles.main}`}>
-      <Suspense
-        fallback={
-          <div className="col" style={{ gap: 10 }} aria-busy="true">
-            <Skeleton width="100%" height={220} />
-            <Skeleton width="100%" height={140} />
-          </div>
-        }
-      >
+      <Suspense fallback={<CostsSkeleton current="balances" />}>
         <Balances params={params} />
       </Suspense>
     </main>
