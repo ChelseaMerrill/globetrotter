@@ -45,8 +45,14 @@ export default defineConfig({
       command: `npx next dev -p ${port}`,
       url: `http://localhost:${port}`,
       reuseExistingServer: !process.env.CI,
-      // Canned receipt readings and Places results in tests (src/data/receipt-reader.ts, places.ts).
-      env: { RECEIPT_READER: "fake", PLACES_PROVIDER: "fake", MAPS_PROVIDER: "fake" },
+      // Canned receipt readings and Places results in tests (src/data/receipt-reader.ts, places.ts),
+      // and error states on request (src/data/faults.ts, e2e/faults.ts).
+      env: {
+        RECEIPT_READER: "fake",
+        PLACES_PROVIDER: "fake",
+        MAPS_PROVIDER: "fake",
+        E2E_FAULTS: "1",
+      },
     },
     {
       // A production build, so the service worker registers (see e2e/offline.spec.ts).
