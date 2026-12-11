@@ -3,8 +3,10 @@ import {
   blanks,
   isUnreadable,
   receiptMoney,
+  splitReceipt,
   toDraft,
   totalsCheck,
+  type ReceiptDraft,
   type ReceiptReading,
 } from "./receipt";
 
@@ -83,5 +85,61 @@ describe("totalsCheck", () => {
     const r = totalsCheck({ ...base, total: 10020 });
     expect(r).toMatchObject({ ok: false, off: 1170 });
     expect(!r.ok && r.message).toBe("Items + tax + tip = €88.50, receipt says €100.20.");
+  });
+});
+
+describe("splitReceipt", () => {
+  // Flow 6: dinner at Cervejaria Ramiro, €187.40.
+  const all = ["me", "alex", "priya", "jordan"];
+  const line = (name: string, amount: number, travelerIds: string[]) => ({
+    name,
+    quantity: 1,
+    amount,
+    travelerIds,
+  });
+  const ramiro: ReceiptDraft = {
+    merchant: "Cervejaria Ramiro",
+    date: "2027-06-16",
+    currency: "EUR",
+    lines: [
+      line("Gambas al ajillo", 3800, ["alex", "me"]),
+      line("Carabineiro", 4250, ["priya"]),
+      line("Amêijoas", 2400, all),
+      line("Prego no pão", 1800, all),
+      line("Alvarinho", 2800, ["me", "priya", "jordan"]),
+      line("Imperial", 750, ["alex", "jordan"]),
+      line("Pão e manteiga", 420, []),
+    ],
+    subtotal: 16220,
+    tax: 895,
+    tip: 1625,
+    total: 18740,
+  };
+
+  test("lines evenly, tax and tip in proportion, exact to the cent", () => {
+    const r = splitReceipt(ramiro, all);
+    expect(r.unassigned).toEqual([6]);
+    const done = splitReceipt(
+      { ...ramiro, lines: ramiro.lines.map((l, i) => (i === 6 ? { ...l, travelerIds: all } : l)) },
+      all,
+    );
+    expect(done.unassigned).toEqual([]);
+    expect(done.split.map((p) => [p.travelerId, p.items, p.extras, p.total])).toEqual([
+      ["me", 3989, 620, 4609],
+      ["alex", 3430, 533, 3963],
+      ["priya", 6338, 985, 7323],
+      ["jordan", 2463, 382, 2845],
+    ]);
+    expect(done.split.reduce((a, p) => a + p.total, 0)).toBe(18740);
+    expect(done.extrasTotal).toBe(2520);
+    expect(done.rate).toBeCloseTo(0.155, 3);
+  });
+
+  test("people with nothing are left out; no total means items only", () => {
+    const r = splitReceipt(
+      { ...ramiro, total: null, lines: [line("Carabineiro", 4250, ["priya"])] },
+      all,
+    );
+    expect(r.split).toEqual([{ travelerId: "priya", items: 4250, extras: 0, total: 4250 }]);
   });
 });
