@@ -116,6 +116,11 @@
   color: #8a6a3a;
 }
 
+/* Laptop-only parts of the loading skeleton. */
+.wideOnly {
+  display: none;
+}
+
 @media (min-width: 640px) {
   .grid {
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -155,5 +160,8 @@
   }
   .fab {
     display: none;
+  }
+  .wideOnly {
+    display: flex;
   }
 }
