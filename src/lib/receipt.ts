@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { isCurrencyCode } from "./currencies";
 import { formatMoney, parseMoney } from "./money/format";
+import { allocate } from "./money/allocate";
+import { equalSplit } from "./money/splits";
 import { isIsoDate } from "./trips";
 
 /**
@@ -32,8 +34,16 @@ export const ReceiptReading = z.object({
 });
 export type ReceiptReading = z.infer<typeof ReceiptReading>;
 
-/** A line as the review screen edits it: amounts in minor units, null = couldn't read. */
-export type DraftLine = { name: string; quantity: number; amount: number | null };
+/**
+ * A line as the review screen edits it: amounts in minor units, null =
+ * couldn't read. `travelerIds` are who had it (assign step).
+ */
+export type DraftLine = {
+  name: string;
+  quantity: number;
+  amount: number | null;
+  travelerIds?: string[];
+};
 
 /** The editable receipt kept in `receipt_draft.extracted`. */
 export type ReceiptDraft = {
@@ -116,5 +126,52 @@ export function totalsCheck(d: ReceiptDraft) {
     computed,
     off: d.total - computed,
     message: `Items + tax + tip = ${formatMoney(computed, d.currency)}, receipt says ${formatMoney(d.total, d.currency)}.`,
+  };
+}
+
+export type PersonSplit = { travelerId: string; items: number; extras: number; total: number };
+
+/**
+ * Who pays what for an assigned receipt (F25). Each line is shared evenly by
+ * the people who had it; everything else on the total (tax, tip, service) is
+ * shared in proportion to each person's items. Parts add up to the total
+ * exactly. Returns people in trip `order`, plus lines nobody has yet.
+ */
+export function splitReceipt(d: ReceiptDraft, order: readonly string[]) {
+  const items = new Map<string, number>();
+  const unassigned: number[] = [];
+  d.lines.forEach((line, i) => {
+    const who = order.filter((id) => line.travelerIds?.includes(id));
+    if (!who.length) {
+      unassigned.push(i);
+      return;
+    }
+    equalSplit(line.amount ?? 0, who).forEach((s) =>
+      items.set(s.travelerId, (items.get(s.travelerId) ?? 0) + s.amount),
+    );
+  });
+  const itemsTotal = d.lines.reduce((a, l) => a + (l.amount ?? 0), 0);
+  const total = d.total ?? itemsTotal;
+  const extrasTotal = total - itemsTotal;
+  const people = order.filter((id) => items.has(id));
+  const weights = people.map((id) => items.get(id)!);
+  const extras =
+    people.length && (extrasTotal === 0 || weights.some((w) => w > 0))
+      ? allocate(extrasTotal, weights)
+      : people.map(() => 0);
+  const split: PersonSplit[] = people.map((id, i) => ({
+    travelerId: id,
+    items: items.get(id)!,
+    extras: extras[i],
+    total: items.get(id)! + extras[i],
+  }));
+  return {
+    split,
+    unassigned,
+    itemsTotal,
+    extrasTotal,
+    total,
+    /** Tax and tip as a share of the items, e.g. 0.155. */
+    rate: itemsTotal > 0 ? extrasTotal / itemsTotal : 0,
   };
 }

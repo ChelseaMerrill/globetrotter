@@ -329,13 +329,38 @@
 
 /* ---------- Review ---------- */
 
-.review {
+.review,
+.assign,
+.summary {
   flex: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   padding: 6px 16px 0;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.segWrap {
+  display: flex;
+}
+
+.segWrap > * {
+  flex: 1;
+}
+
+.photo {
+  display: none;
+  width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  border-radius: 12px;
+  background: var(--paper2);
+}
+
+.photo[data-shown="true"] {
+  display: block;
 }
 
 .reviewMain {
@@ -345,26 +370,18 @@
   min-width: 0;
 }
 
-.photoToggle {
-  align-self: flex-start;
-}
-
-.phonePhoto {
-  width: 100%;
-  max-height: 60vh;
-  object-fit: contain;
-  border-radius: 12px;
-  background: var(--paper2);
-}
-
-.laptopPhoto {
+.reviewMain[data-hidden="true"] {
   display: none;
 }
 
-.merchant {
-  display: flex;
-  justify-content: space-between;
-  font-weight: 600;
+.meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.metaWide {
+  grid-column: 1 / -1;
 }
 
 .lines {
@@ -373,7 +390,11 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+}
+
+.lines li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
 }
 
 .lineName {
@@ -389,6 +410,7 @@
 .price {
   width: 96px;
   text-align: right;
+  font-weight: 600;
 }
 
 .addLine {
@@ -400,32 +422,218 @@
   gap: 8px;
 }
 
+.totalLabel {
+  font-weight: 700;
+}
+
 .footer {
-  grid-column: 1 / -1;
   position: sticky;
   bottom: 0;
-  padding: 12px 0 calc(16px + env(safe-area-inset-bottom));
-  background: var(--paper);
+  margin: auto -16px 0;
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+  background: #fffcf5;
   border-top: 1px solid var(--line);
 }
 
 @media (min-width: 768px) {
   .review {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+    max-width: 1040px;
+    display: grid;
+    grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+    align-items: start;
+    gap: 24px;
     padding: 12px 24px 0;
   }
-  .photoToggle,
-  .phonePhoto {
-    display: none !important;
+  .segWrap {
+    display: none;
   }
-  .laptopPhoto {
+  .photo {
     display: block;
     position: sticky;
     top: 16px;
-    width: 100%;
     max-height: calc(100dvh - 140px);
-    object-fit: contain;
-    border-radius: 12px;
-    background: var(--paper2);
   }
+  .reviewMain[data-hidden="true"] {
+    display: flex;
+  }
+  .meta {
+    grid-template-columns: 2fr 1fr 1fr;
+  }
+  .metaWide {
+    grid-column: auto;
+  }
+  .review .footer {
+    grid-column: 1 / -1;
+    margin: 0 -24px;
+    padding: 12px 24px 16px;
+  }
+}
+
+/* ---------- Assign ---------- */
+
+.running {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 4px;
+  display: flex;
+  gap: 6px;
+}
+
+.running li {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.assignList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.assignCard {
+  padding: 10px 12px;
+  gap: 8px;
+}
+
+.assignCard[data-open="true"] {
+  background: #fff4e5;
+  border: 1.5px solid #e2b26a;
+}
+
+.who {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  border: 2px solid #cfc0a5;
+  background: transparent;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* Not picked: an outlined initial, still readable (no fading). */
+.who[aria-pressed="false"] :global(.av) {
+  background: transparent;
+  color: var(--ink2);
+  box-shadow: none;
+}
+
+.who[aria-pressed="true"] {
+  border-color: #2a251f;
+  background: #fffcf5;
+}
+
+.who:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.notAssigned {
+  color: var(--err);
+  font-weight: 700;
+}
+
+.otherSplit {
+  color: var(--terra-d);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+/* ---------- Summary ---------- */
+
+.splitCard {
+  padding: 4px 14px;
+}
+
+.splitTable {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.splitTable th,
+.splitTable td {
+  text-align: right;
+  padding: 0 0 0 8px;
+  height: 48px;
+  border-top: 1px solid var(--line);
+  font-weight: inherit;
+}
+
+.splitTable th:first-child {
+  text-align: left;
+  padding: 0;
+  font-weight: 700;
+}
+
+.splitTable thead th {
+  height: 36px;
+  border-top: 0;
+  font-weight: 600;
+}
+
+.splitTable tfoot th,
+.splitTable tfoot td {
+  border-top: 1.5px solid var(--line2);
+  font-weight: 700;
+}
+
+.details {
+  padding: 4px 14px;
+}
+
+.detail {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  border-bottom: 1px solid var(--line);
+}
+
+.detailInput {
+  max-width: 60%;
+  text-align: right;
+}
+
+.descInput {
+  flex: 1;
+  max-width: 70%;
+  text-align: left;
+}
+
+.fieldError {
+  margin: 4px 0 8px;
+  color: var(--err);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.pick {
+  position: relative;
+  cursor: pointer;
+}
+
+.pick select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.pick:has(select:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }

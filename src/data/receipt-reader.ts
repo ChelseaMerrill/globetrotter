@@ -80,20 +80,13 @@ export async function readReceiptImage(
   }
 }
 
-/** Canned readings for e2e tests, chosen by a word in the photo's file name. */
+/**
+ * Canned readings for e2e tests, chosen by a word in the photo's file name:
+ * the brief's Flow 6 dinner at Cervejaria Ramiro (€187.40).
+ */
 function fakeReading(hint: string): ReadResult {
   if (hint.includes("blurry")) return { ok: false, reason: "unreadable" };
-  const items = [
-    { name: "Gambas al ajillo", quantity: 2, price: "38.00" },
-    { name: "Carabineiro", quantity: 1, price: "42.50" },
-    {
-      name: hint.includes("partial") ? null : "Amêijoas à Bulhão Pato",
-      quantity: 1,
-      price: "24.00",
-    },
-    { name: "Prego no pão", quantity: 4, price: "18.00" },
-    { name: "Alvarinho, bottle", quantity: 1, price: "28.00" },
-  ];
+  const partial = hint.includes("partial");
   return {
     ok: true,
     reading: {
@@ -101,11 +94,19 @@ function fakeReading(hint: string): ReadResult {
       merchant: "Cervejaria Ramiro",
       date: "2026-06-16",
       currency: "EUR",
-      items,
-      subtotal: hint.includes("partial") ? null : "150.50",
+      items: [
+        { name: "Gambas al ajillo", quantity: 2, price: "38.00" },
+        { name: "Carabineiro", quantity: 1, price: "42.50" },
+        { name: partial ? null : "Amêijoas à Bulhão Pato", quantity: 1, price: "24.00" },
+        { name: "Prego no pão", quantity: 4, price: "18.00" },
+        { name: "Alvarinho, bottle", quantity: 1, price: "28.00" },
+        { name: "Imperial (beer)", quantity: 3, price: "7.50" },
+        { name: "Pão e manteiga", quantity: 1, price: "4.20" },
+      ],
+      subtotal: "162.20",
       tax: "8.95",
       tip: "16.25",
-      total: hint.includes("partial") ? null : "175.70",
+      total: partial ? null : "187.40",
     },
   };
 }
