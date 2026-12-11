@@ -350,8 +350,16 @@
 .av.x2 {
   background: #8a3a20;
 }
+.av.more {
+  /* "+N" after a stack: a count, not a person, so it isn't a person color. */
+  background: #e8dfcd;
+  color: var(--ink);
+  font-size: 11px;
+  letter-spacing: -0.02em;
+}
 .stack {
   display: flex;
+  flex: none;
 }
 .stack .av + .av {
   margin-left: -8px;

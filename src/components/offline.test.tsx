@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { OnlineButtonLink, OnlineLink, SaveButton, useOnline } from "./offline";
+import { ConnectionBanner, OnlineButtonLink, OnlineLink, SaveButton, useOnline } from "./offline";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
@@ -73,5 +73,16 @@ describe("actions that need a connection", () => {
     expect(
       screen.getByRole("button", { name: "Save cost · offline" }).hasAttribute("disabled"),
     ).toBe(true);
+  });
+});
+
+describe("offline banner", () => {
+  test("Home says its saved trips are showing (S-Entry)", () => {
+    render(<ConnectionBanner />);
+    expect(screen.queryByRole("status")).toBeNull();
+    setOnline(false);
+    expect(screen.getByRole("status").textContent).toBe(
+      "Offline · showing your saved trips. New trips need a connection.",
+    );
   });
 });

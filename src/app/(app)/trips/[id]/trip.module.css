@@ -83,6 +83,21 @@
   display: none !important;
 }
 
+/* Very narrow (200% zoom on a phone): the title gets its own line instead of vanishing. */
+@media (max-width: 359px) {
+  .header {
+    flex-wrap: wrap;
+  }
+  .titles {
+    order: 1;
+    flex-basis: 100%;
+    padding: 0 8px;
+  }
+  .people {
+    margin-left: auto;
+  }
+}
+
 .tabs {
   position: fixed;
   left: 0;
@@ -113,7 +128,8 @@
 }
 
 .pill {
-  width: 58px;
+  width: 100%;
+  max-width: 58px;
   height: 30px;
   border-radius: 15px;
   display: flex;
@@ -127,6 +143,19 @@
 
 .tabs > a.on .pill {
   background: var(--terra-t);
+}
+
+/* Very narrow (200% zoom on a phone): four labels still fit side by side. */
+@media (max-width: 359px) {
+  .tabs {
+    gap: 0;
+    padding-left: 2px;
+    padding-right: 2px;
+  }
+  .tabs > a,
+  .tabs > span {
+    font-size: 10.5px;
+  }
 }
 
 .main {

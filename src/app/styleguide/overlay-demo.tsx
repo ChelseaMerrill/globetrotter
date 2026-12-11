@@ -56,6 +56,7 @@ export function OverlayDemo() {
         title={`Delete “${TRIP}”?`}
         consequence="This removes 7 itinerary items, 6 ideas, 4 costs and 3 attachments. Type the trip name to confirm."
         confirmLabel="Delete trip"
+        cancelLabel="Cancel"
       >
         <Field id="confirm-name" label="Trip name">
           <TextInput
