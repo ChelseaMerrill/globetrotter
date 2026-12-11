@@ -83,17 +83,49 @@ function Empty({ title, text, action }: { title: string; text: string; action: R
   );
 }
 
+/** S-Itinerary "Loading": the day strip, the day's heading, then a few hours of blocks. */
 function CalendarSkeleton() {
   return (
-    <div className="col" style={{ gap: 12 }} aria-busy="true" aria-label="Loading itinerary">
-      <div className="row" style={{ gap: 6 }}>
-        {Array.from({ length: 6 }, (_, i) => (
-          <Skeleton key={i} width={46} height={60} />
-        ))}
+    <div aria-busy="true" aria-label="Loading itinerary" role="status">
+      <div className={cal.phone}>
+        <div className={cal.strip} style={{ overflow: "hidden" }}>
+          {Array.from({ length: 9 }, (_, i) => (
+            <span key={i} style={{ flex: "none" }}>
+              <Skeleton width={46} height={60} />
+            </span>
+          ))}
+        </div>
+        <div className="col" style={{ gap: 14, padding: "12px 16px 0" }}>
+          <Skeleton width="55%" height={20} round />
+          <Skeleton width="100%" height={44} light />
+          {[60, 90, 60].map((h, i) => (
+            <div key={i} className="row" style={{ gap: 10, alignItems: "flex-start" }}>
+              <Skeleton width={40} height={12} round />
+              <span className="sp">
+                <Skeleton width="100%" height={h} light={i === 1} />
+              </span>
+            </div>
+          ))}
+        </div>
       </div>
-      <Skeleton width="60%" height={24} />
-      <Skeleton width="100%" height={88} />
-      <Skeleton width="100%" height={88} />
+      <div className={cal.laptop}>
+        <div className={cal.toolbar}>
+          <Skeleton width={220} height={28} round />
+          <span className="sp" />
+          <Skeleton width={300} height={40} round />
+        </div>
+        <div className={cal.board}>
+          <div className="row" style={{ gap: 12, alignItems: "flex-start", paddingLeft: 56 }}>
+            {Array.from({ length: 7 }, (_, i) => (
+              <div key={i} className="col sp" style={{ gap: 10 }}>
+                <Skeleton width="60%" height={40} />
+                <Skeleton width="100%" height={i % 2 ? 90 : 60} light={i % 3 === 0} />
+                {i % 2 === 0 && <Skeleton width="100%" height={60} />}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
