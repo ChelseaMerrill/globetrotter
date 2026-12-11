@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui";
+import { notFound } from "next/navigation";
 import { getMapPlaces } from "@/data/map";
+import { getTrip } from "@/data/trips";
 import { TripMap, type MapSetup } from "./trip-map";
 import styles from "../trip.module.css";
 
@@ -24,8 +26,9 @@ export default function MapPage({ params }: PageProps<"/trips/[id]/map">) {
 
 async function TripMapLoader({ params }: Pick<PageProps<"/trips/[id]/map">, "params">) {
   const { id } = await params;
-  const places = await getMapPlaces(id);
-  return <TripMap tripId={id} places={places} setup={mapSetup()} />;
+  const [trip, places] = await Promise.all([getTrip(id), getMapPlaces(id)]);
+  if (!trip) notFound();
+  return <TripMap tripId={id} title={trip.title} places={places} setup={mapSetup()} />;
 }
 
 /** Google's map when a key is set; otherwise (and in tests) the sketch map. */

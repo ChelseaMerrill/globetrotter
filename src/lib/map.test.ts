@@ -20,6 +20,7 @@ const place = (over: Partial<MapPlace>): MapPlace => ({
   address: null,
   photoRef: null,
   googlePlaceId: null,
+  notes: null,
   startDate: "2027-06-14",
   endDate: "2027-06-14",
   startTime: "10:00",
