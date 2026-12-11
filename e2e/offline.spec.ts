@@ -116,6 +116,10 @@ test("an upcoming trip's itinerary, ideas, costs and attachments open offline", 
   // Itinerary, loaded from the saved copy.
   await page.goto(`/trips/${tripId}`);
   await expect(banner(page)).toBeVisible();
+  // How fresh the saved copy is, remembered across the reload (S-Itinerary).
+  await expect(
+    page.getByText(/^Offline (copy )?· saved (just now|\d+ min ago)$/).filter({ visible: true }),
+  ).toBeVisible();
   await page
     .getByRole("button", { name: /^Tile museum/ })
     .filter({ visible: true })

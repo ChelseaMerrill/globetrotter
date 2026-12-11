@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState, useSyncExternalStore } from "react";
+import { useActionState, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/icon";
 import { SaveButton } from "@/components/offline";
 import { Segmented, Sheet } from "@/components/overlays";
@@ -43,6 +43,7 @@ export function ItemSheet({
   onClose,
   onEdit,
   onSaved,
+  onNotice,
 }: {
   tripId: string;
   target: SheetTarget | null;
@@ -52,6 +53,8 @@ export function ItemSheet({
   onEdit: (id: string) => void;
   /** After saving an edit: back to the item's detail. */
   onSaved: (id: string) => void;
+  /** A success toast: "Item saved", "Item deleted". */
+  onNotice: (message: string) => void;
 }) {
   const label = !target
     ? "Itinerary item"
@@ -69,6 +72,10 @@ export function ItemSheet({
           item={target.item}
           onEdit={() => onEdit(target.item.id)}
           onClose={onClose}
+          onDeleted={() => {
+            onNotice("Item deleted");
+            onClose();
+          }}
         />
       )}
       {target && target.kind !== "detail" && (
@@ -78,7 +85,11 @@ export function ItemSheet({
           target={target}
           title={label}
           ideas={ideas}
-          onDone={target.kind === "edit" ? () => onSaved(target.item.id) : onClose}
+          onDone={() => {
+            onNotice("Item saved");
+            if (target.kind === "edit") onSaved(target.item.id);
+            else onClose();
+          }}
         />
       )}
     </Sheet>
@@ -105,8 +116,12 @@ function ItemForm({
   );
   const errors = state.errors ?? {};
 
+  // Once per save, whatever re-renders follow.
+  const handled = useRef<number | undefined>(undefined);
   useEffect(() => {
-    if (state.done) onDone();
+    if (!state.done || handled.current === state.done) return;
+    handled.current = state.done;
+    onDone();
   }, [state.done, onDone]);
 
   const startZone = item?.timeZone ?? (target.kind === "add" ? target.zone : "UTC");

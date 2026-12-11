@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { Icon } from "@/components/icon";
 import { OnlineButtonLink } from "@/components/offline";
 import { listIdeas } from "@/data/ideas";
-import { SavedToast } from "../costs/saved-toast";
+import { SavedToast } from "@/components/saved-toast";
 import styles from "../trip.module.css";
 import { BoardSkeleton } from "./board-skeleton";
 import { IdeasBoard } from "./ideas-board";

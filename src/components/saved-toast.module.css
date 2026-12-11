@@ -1,0 +1,20 @@
+/* Success toast: above the phone's bottom buttons, bottom center on laptop. */
+.toast {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(232px + env(safe-area-inset-bottom));
+  z-index: 8;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.toast[data-empty] {
+  visibility: hidden;
+}
+
+@media (min-width: 768px) {
+  .toast {
+    bottom: 24px;
+  }
+}

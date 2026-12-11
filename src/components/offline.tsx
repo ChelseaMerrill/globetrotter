@@ -7,6 +7,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
+import { savedAgo } from "@/lib/offline";
 import { PRIVATE_CACHES, type FromWorker, type ToWorker } from "@/sw/rules";
 import { Icon } from "./icon";
 import { Button, ButtonLink, OfflineBanner } from "./ui";
@@ -51,8 +52,32 @@ function bannerText(path: string): string | undefined {
 
 /* ---------- Saved copy ---------- */
 
+/** Kept in the browser so "saved N min ago" survives a reload while offline. */
+const READY_KEY = "gt-offline-at";
+
 let readyAt: number | null = null;
 const readyListeners = new Set<() => void>();
+
+function storedReadyAt(): number | null {
+  if (readyAt !== null) return readyAt;
+  try {
+    const n = Number(localStorage.getItem(READY_KEY));
+    return n > 0 ? n : null;
+  } catch {
+    return null;
+  }
+}
+
+function setReadyAt(at: number | null) {
+  readyAt = at;
+  try {
+    if (at) localStorage.setItem(READY_KEY, String(at));
+    else localStorage.removeItem(READY_KEY);
+  } catch {
+    // Private mode or storage full: the time just won't survive a reload.
+  }
+  readyListeners.forEach((l) => l());
+}
 
 function subscribeReady(onChange: () => void) {
   readyListeners.add(onChange);
@@ -61,11 +86,22 @@ function subscribeReady(onChange: () => void) {
 
 /** When the service worker last finished saving upcoming trips, or null. */
 export function useOfflineReadyAt(): number | null {
-  return useSyncExternalStore(
-    subscribeReady,
-    () => readyAt,
+  return useSyncExternalStore(subscribeReady, storedReadyAt, () => null);
+}
+
+/** "saved 2 min ago" for the saved copy, kept current; null until trips are saved. */
+export function useSavedAgo(): string | null {
+  const at = useOfflineReadyAt();
+  // The time, to the half minute, in the browser only (not while prerendering).
+  const now = useSyncExternalStore(
+    (onChange) => {
+      const t = setInterval(onChange, 30_000);
+      return () => clearInterval(t);
+    },
+    () => Math.floor(Date.now() / 30_000) * 30_000,
     () => null,
   );
+  return at && now ? savedAgo(at, Math.max(now, at)) : null;
 }
 
 async function tellWorker(message: ToWorker) {
@@ -93,8 +129,7 @@ export function OfflineSupport() {
 
     const onMessage = (event: MessageEvent<FromWorker>) => {
       if (event.data?.type !== "offline-ready") return;
-      readyAt = event.data.at;
-      readyListeners.forEach((l) => l());
+      setReadyAt(event.data.at);
     };
     const onOnline = () => {
       router.refresh();
@@ -119,13 +154,13 @@ export function OfflineSupport() {
 
 /** "Offline copy ready" in the laptop header (L-* boards), once trips are saved. */
 export function OfflineReady({ className }: { className?: string }) {
-  const at = useOfflineReadyAt();
+  const ago = useSavedAgo();
   const online = useOnline();
-  if (!at) return null;
+  if (!ago) return null;
   return (
     <span className={`row small muted ${className ?? ""}`} style={{ gap: 6 }}>
       <Icon name={online ? "check" : "offline"} size="s" />
-      {online ? "Synced · offline copy ready" : "Offline · saved copy"}
+      {online ? "Synced · offline copy ready" : `Offline · ${ago}`}
     </span>
   );
 }
@@ -138,6 +173,7 @@ export function ForgetOfflineCopy() {
   useEffect(() => {
     if (!("caches" in window)) return;
     void Promise.all(PRIVATE_CACHES.map((name) => caches.delete(name)));
+    setReadyAt(null);
     navigator.serviceWorker?.controller?.postMessage({ type: "forget" } satisfies ToWorker);
   }, []);
   return null;

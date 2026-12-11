@@ -12,7 +12,8 @@ import {
   type MouseEvent,
 } from "react";
 import { Icon } from "@/components/icon";
-import { NEEDS_CONNECTION, useOnline } from "@/components/offline";
+import { SavedToast } from "@/components/saved-toast";
+import { NEEDS_CONNECTION, useOnline, useSavedAgo } from "@/components/offline";
 import { Segmented } from "@/components/overlays";
 import { Button, IconButton, IdeaStatusPill } from "@/components/ui";
 import { placeCategories } from "@/lib/categories";
@@ -99,6 +100,8 @@ export function Calendar({
 }) {
   const [selected, setSelected] = useState(initial);
   const [target, setTarget] = useState<Open | null>(null);
+  const [notice, setNotice] = useState<{ message: string; n: number } | null>(null);
+  const notify = useCallback((message: string) => setNotice({ message, n: Date.now() }), []);
   // Offline the itinerary is read-only (F30): details open, adding and editing don't.
   const online = useOnline();
   const open = useCallback((t: Open) => {
@@ -138,8 +141,10 @@ export function Calendar({
       onClose={close}
       onEdit={showEdit}
       onSaved={showDetail}
+      onNotice={notify}
     />
   );
+  const toast = notice && <SavedToast key={notice.n} message={notice.message} />;
   const addOn = (date: string) => open({ kind: "add", date, zone: zoneOf(date) });
 
   if (!items.length) {
@@ -179,6 +184,7 @@ export function Calendar({
           )}
         </div>
         {sheet}
+        {toast}
       </>
     );
   }
@@ -207,6 +213,7 @@ export function Calendar({
         zoneOf={zoneOf}
       />
       {sheet}
+      {toast}
     </OpenSheet.Provider>
   );
 }
@@ -244,6 +251,7 @@ function PhoneDay({
 
   const open = useContext(OpenSheet);
   const online = useOnline();
+  const ago = useSavedAgo();
   const touch = useRef<{ x: number; y: number } | null>(null);
 
   return (
@@ -266,6 +274,8 @@ function PhoneDay({
               {where}
             </span>
           )}
+          {/* S-Itinerary "Offline · read only": how fresh the saved copy is. */}
+          {!online && ago && <span className="tiny muted">Offline copy · {ago}</span>}
         </div>
         <IconButton
           icon="chevronLeft"
