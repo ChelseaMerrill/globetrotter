@@ -1,0 +1,243 @@
+/* Balances (P-Balances, P-RecordPayment, P-Settled; L-Costs aside). */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.title {
+  font-size: 18px;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.net {
+  padding: 14px 14px 8px;
+  gap: 2px;
+}
+
+.balance {
+  gap: 10px;
+  min-height: 50px;
+}
+
+.who {
+  width: 76px;
+  flex: none;
+}
+
+.track {
+  position: relative;
+  height: 10px;
+  flex: 1;
+  min-width: 40px;
+  background: var(--paper2);
+  border-radius: 5px;
+}
+
+.track > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.back {
+  left: 50%;
+  background: #5e8f64;
+  border-radius: 0 4px 4px 0;
+}
+
+.owes {
+  right: 50%;
+  background: #c07a5b;
+  border-radius: 4px 0 0 4px;
+}
+
+.settled {
+  display: none;
+}
+
+.track > .zero {
+  left: 50%;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  background: var(--line2);
+}
+
+.amount {
+  width: 92px;
+  flex: none;
+  text-align: right;
+}
+
+.backText {
+  color: #2d5a36;
+}
+.owesText {
+  color: #8a3a20;
+}
+.settledText {
+  color: var(--ink2);
+}
+
+.debt {
+  min-height: 64px;
+  padding: 8px 8px 8px 12px;
+  gap: 10px;
+}
+
+.debt + .debt {
+  border-top: 1px solid var(--line);
+}
+
+.arrow {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: var(--ink2);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.history {
+  width: 100%;
+  padding: 10px 14px;
+  gap: 10px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+li + li > .history {
+  border-top: 1px solid var(--line);
+}
+
+/* ---------- Settled ---------- */
+
+section.settled {
+  display: flex;
+  padding: 24px 16px 20px;
+  gap: 10px;
+  align-items: center;
+  text-align: center;
+  overflow: hidden;
+}
+
+.stamp {
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  border: 3px double var(--ok);
+  color: var(--ok);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-10deg);
+  gap: 2px;
+}
+
+.stampSmall {
+  font-family: var(--font-special-elite), "Courier New", monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  max-width: 108px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: clip;
+}
+
+.stampWord {
+  font-size: 24px;
+  font-weight: 700;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  border-top: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  padding: 0 6px;
+}
+
+/* ---------- Record payment sheet ---------- */
+
+.form {
+  gap: 14px;
+}
+
+.pair {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 6px 0;
+}
+
+.pick {
+  position: relative;
+  cursor: pointer;
+}
+
+.pick select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.pick:has(select:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.currency {
+  width: 72px;
+  flex: none;
+  justify-content: center;
+  font-weight: 650;
+}
+
+.amountInput {
+  flex: 1;
+  min-width: 0;
+  font-size: 22px;
+  font-weight: 650;
+}
+
+.noteOk {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--ok-t);
+  color: var(--ok);
+  font-weight: 600;
+  font-size: 14px;
+}
+
+/* ---------- Laptop aside ---------- */
+
+.compact .net {
+  padding: 16px;
+}
+
+.compact .who {
+  width: 64px;
+}
+
+.compact .amount {
+  width: 84px;
+}

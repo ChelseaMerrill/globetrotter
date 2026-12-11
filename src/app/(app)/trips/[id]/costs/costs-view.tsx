@@ -46,11 +46,14 @@ export function CostsView({
   travelers,
   costs,
   currency,
+  aside,
 }: {
   tripId: string;
   travelers: ViewTraveler[];
   costs: TableCost[];
   currency: string;
+  /** Laptop: the Balances panel beside the table (L-Costs). */
+  aside?: ReactNode;
 }) {
   const [category, setCategory] = useState<CostCategory | "">("");
   const [person, setPerson] = useState("");
@@ -164,253 +167,269 @@ export function CostsView({
         </ul>
       </div>
 
-      {costs.length > SEARCH_AFTER && (
-        <div className={s.search}>
-          <Icon name="search" size="s" />
-          <input
-            type="search"
-            className="input"
-            aria-label="Search costs"
-            placeholder={`Search ${costs.length} costs`}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
-      )}
+      <div className={s.body}>
+        <div className={s.main}>
+          {costs.length > SEARCH_AFTER && (
+            <div className={s.search}>
+              <Icon name="search" size="s" />
+              <input
+                type="search"
+                className="input"
+                aria-label="Search costs"
+                placeholder={`Search ${costs.length} costs`}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </div>
+          )}
 
-      <div className={s.toolbar}>
-        <ChipSelect
-          icon="filter"
-          label="Filter by category"
-          value={category}
-          text={category ? costCategories[category].label : "Category"}
-          laptopText={`Category: ${category ? costCategories[category].label : "all"}`}
-          onChange={(v) => setCategory(v as CostCategory | "")}
-          options={[
-            ["", "All categories"],
-            ...Object.entries(costCategories).map(([k, v]) => [k, v.label] as [string, string]),
-          ]}
-        />
-        <ChipSelect
-          icon="people"
-          label="Filter by person"
-          value={person}
-          text={person ? who.get(person)!.name : "Person"}
-          laptopText={`Person: ${person ? who.get(person)!.name : "anyone"}`}
-          onChange={setPerson}
-          options={[["", "Anyone"], ...travelers.map((t) => [t.id, t.name] as [string, string])]}
-        />
-        <span className="sp" />
-        <ChipSelect
-          icon="sort"
-          label="Sort costs"
-          value={sort}
-          text={sorts[sort].replace(" first", "")}
-          laptopText={sorts[sort]}
-          onChange={(v) => setSort(v as CostSort)}
-          options={Object.entries(sorts)}
-          plain
-        />
-        <ButtonLink href={`/trips/${tripId}/costs/new`} icon="plus" small className={s.laptopOnly}>
-          Add cost
-        </ButtonLink>
-      </div>
+          <div className={s.toolbar}>
+            <ChipSelect
+              icon="filter"
+              label="Filter by category"
+              value={category}
+              text={category ? costCategories[category].label : "Category"}
+              laptopText={`Category: ${category ? costCategories[category].label : "all"}`}
+              onChange={(v) => setCategory(v as CostCategory | "")}
+              options={[
+                ["", "All categories"],
+                ...Object.entries(costCategories).map(([k, v]) => [k, v.label] as [string, string]),
+              ]}
+            />
+            <ChipSelect
+              icon="people"
+              label="Filter by person"
+              value={person}
+              text={person ? who.get(person)!.name : "Person"}
+              laptopText={`Person: ${person ? who.get(person)!.name : "anyone"}`}
+              onChange={setPerson}
+              options={[
+                ["", "Anyone"],
+                ...travelers.map((t) => [t.id, t.name] as [string, string]),
+              ]}
+            />
+            <span className="sp" />
+            <ChipSelect
+              icon="sort"
+              label="Sort costs"
+              value={sort}
+              text={sorts[sort].replace(" first", "")}
+              laptopText={sorts[sort]}
+              onChange={(v) => setSort(v as CostSort)}
+              options={Object.entries(sorts)}
+              plain
+            />
+            <ButtonLink
+              href={`/trips/${tripId}/costs/new`}
+              icon="plus"
+              small
+              className={s.laptopOnly}
+            >
+              Add cost
+            </ButtonLink>
+          </div>
 
-      <p className="sr-only" role="status">
-        {filtered ? `${shown.length} of ${costs.length} costs shown` : ""}
-      </p>
+          <p className="sr-only" role="status">
+            {filtered ? `${shown.length} of ${costs.length} costs shown` : ""}
+          </p>
 
-      {shown.length === 0 ? (
-        <div className={`card col ${s.none}`}>
-          <strong>No costs match</strong>
-          <span className="small muted">Try another category, person or search.</span>
-          <Button variant="sec" small onClick={clear}>
-            Clear filters
-          </Button>
-        </div>
-      ) : (
-        <>
-          {/* Phone: cards, or compact day groups for long lists. */}
-          <div className={s.phoneOnly}>
-            {costs.length > COMPACT_AFTER && sort !== "largest" ? (
-              groupByDate(shown).map((g) => (
-                <section key={g.date} className={s.dayGroup}>
-                  <h2 className="lbl">
-                    {dayHeading.format(utc(g.date))} · {g.costs.length}{" "}
-                    {g.costs.length === 1 ? "cost" : "costs"} · {money(g.total)}
-                  </h2>
-                  <ul className={`card ${s.compact}`}>
-                    {g.costs.map((c) => (
-                      <li key={c.id}>
-                        <Link href={href(c)} className={s.compactRow}>
-                          <Stamp kind="cost" category={c.category} />
-                          <strong className={`sp small ${s.ellipsis}`}>{c.description}</strong>
-                          <span className="money">{money(c.amount)}</span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))
-            ) : (
-              <ul className={s.cards} aria-label="Costs">
-                {shown.map((c) => {
-                  const payer = who.get(c.paidBy);
-                  const per = perPerson(c);
-                  return (
-                    <li key={c.id}>
-                      <Link href={href(c)} className={`card col ${s.costCard}`}>
-                        <div className="row" style={{ alignItems: "flex-start", gap: 12 }}>
-                          <div className={s.dateBlock} aria-label={monthDay.format(utc(c.date))}>
-                            <span className="tiny muted" aria-hidden="true">
-                              {month.format(utc(c.date)).toUpperCase()}
-                            </span>
-                            <span className="disp num" aria-hidden="true">
-                              {day.format(utc(c.date))}
-                            </span>
-                          </div>
-                          <div className="col sp" style={{ gap: 5, minWidth: 0 }}>
-                            <strong className={s.cardTitle}>{c.description}</strong>
-                            <div className="row" style={{ gap: 8 }}>
+          {shown.length === 0 ? (
+            <div className={`card col ${s.none}`}>
+              <strong>No costs match</strong>
+              <span className="small muted">Try another category, person or search.</span>
+              <Button variant="sec" small onClick={clear}>
+                Clear filters
+              </Button>
+            </div>
+          ) : (
+            <>
+              {/* Phone: cards, or compact day groups for long lists. */}
+              <div className={s.phoneOnly}>
+                {costs.length > COMPACT_AFTER && sort !== "largest" ? (
+                  groupByDate(shown).map((g) => (
+                    <section key={g.date} className={s.dayGroup}>
+                      <h2 className="lbl">
+                        {dayHeading.format(utc(g.date))} · {g.costs.length}{" "}
+                        {g.costs.length === 1 ? "cost" : "costs"} · {money(g.total)}
+                      </h2>
+                      <ul className={`card ${s.compact}`}>
+                        {g.costs.map((c) => (
+                          <li key={c.id}>
+                            <Link href={href(c)} className={s.compactRow}>
                               <Stamp kind="cost" category={c.category} />
-                              {c.receiptUrl && (
-                                <span className="row tiny muted" style={{ gap: 3 }}>
-                                  <Icon name="receipt" size="s" />
-                                  Receipt
+                              <strong className={`sp small ${s.ellipsis}`}>{c.description}</strong>
+                              <span className="money">{money(c.amount)}</span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))
+                ) : (
+                  <ul className={s.cards} aria-label="Costs">
+                    {shown.map((c) => {
+                      const payer = who.get(c.paidBy);
+                      const per = perPerson(c);
+                      return (
+                        <li key={c.id}>
+                          <Link href={href(c)} className={`card col ${s.costCard}`}>
+                            <div className="row" style={{ alignItems: "flex-start", gap: 12 }}>
+                              <div
+                                className={s.dateBlock}
+                                aria-label={monthDay.format(utc(c.date))}
+                              >
+                                <span className="tiny muted" aria-hidden="true">
+                                  {month.format(utc(c.date)).toUpperCase()}
                                 </span>
-                              )}
+                                <span className="disp num" aria-hidden="true">
+                                  {day.format(utc(c.date))}
+                                </span>
+                              </div>
+                              <div className="col sp" style={{ gap: 5, minWidth: 0 }}>
+                                <strong className={s.cardTitle}>{c.description}</strong>
+                                <div className="row" style={{ gap: 8 }}>
+                                  <Stamp kind="cost" category={c.category} />
+                                  {c.receiptUrl && (
+                                    <span className="row tiny muted" style={{ gap: 3 }}>
+                                      <Icon name="receipt" size="s" />
+                                      Receipt
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                              <span className={`money ${s.cardAmount}`}>{money(c.amount)}</span>
                             </div>
-                          </div>
-                          <span className={`money ${s.cardAmount}`}>{money(c.amount)}</span>
-                        </div>
-                        <div className={`row small ${s.cardFoot}`}>
-                          {payer && <Avatar person={payer} />}
-                          <span>
-                            <strong>{payer?.name ?? "Someone"}</strong> paid
-                          </span>
-                          <span className="sp" />
-                          <span className="muted">for</span>
-                          <AvatarStack people={peopleFor(c)} />
-                          <span className={`muted num ${s.each}`}>
-                            {per === "itemized"
-                              ? "Itemized"
-                              : per === "varies"
-                                ? "Split"
-                                : `${money(per)} each`}
-                          </span>
-                        </div>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
+                            <div className={`row small ${s.cardFoot}`}>
+                              {payer && <Avatar person={payer} />}
+                              <span>
+                                <strong>{payer?.name ?? "Someone"}</strong> paid
+                              </span>
+                              <span className="sp" />
+                              <span className="muted">for</span>
+                              <AvatarStack people={peopleFor(c)} />
+                              <span className={`muted num ${s.each}`}>
+                                {per === "itemized"
+                                  ? "Itemized"
+                                  : per === "varies"
+                                    ? "Split"
+                                    : `${money(per)} each`}
+                              </span>
+                            </div>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
 
-          {/* Laptop: the table. */}
-          <div className={`${s.laptopOnly} ${s.tableWrap}`}>
-            <table className={`t ${s.table}`}>
-              <caption className="sr-only">Costs</caption>
-              <thead>
-                <tr>
-                  <th scope="col" style={{ width: "8%" }}>
-                    Date
-                  </th>
-                  <th scope="col" style={{ width: "24%" }}>
-                    Description
-                  </th>
-                  <th scope="col" style={{ width: "16%" }}>
-                    Category
-                  </th>
-                  <th scope="col" style={{ width: "12%", textAlign: "right" }}>
-                    Total
-                  </th>
-                  <th scope="col" style={{ width: "12%" }}>
-                    Paid by
-                  </th>
-                  <th scope="col" style={{ width: "12%" }}>
-                    For
-                  </th>
-                  <th scope="col" style={{ width: "10%", textAlign: "right" }}>
-                    Per person
-                  </th>
-                  <th scope="col" style={{ width: "6%", textAlign: "center" }}>
-                    Receipt
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {shown.map((c) => {
-                  const payer = who.get(c.paidBy);
-                  return (
-                    <tr key={c.id}>
-                      <td className="num" style={{ whiteSpace: "nowrap" }}>
-                        {monthDay.format(utc(c.date))}
-                      </td>
-                      <td>
-                        <Link href={href(c)} className={s.rowLink}>
-                          {c.description}
-                        </Link>
-                      </td>
-                      <td>
-                        <Stamp kind="cost" category={c.category} />
-                      </td>
-                      <td style={{ textAlign: "right" }}>
-                        <span className="money">{money(c.amount)}</span>
-                      </td>
-                      <td>
-                        {payer && (
-                          <span className="row" style={{ gap: 6 }}>
-                            <Avatar person={payer} />
-                            {payer.name}
-                          </span>
-                        )}
-                      </td>
-                      <td>
-                        <AvatarStack people={peopleFor(c)} />
-                      </td>
-                      <td className="num" style={{ textAlign: "right" }}>
-                        {perText(c)}
-                      </td>
-                      <td style={{ textAlign: "center" }}>
-                        {c.receiptUrl ? (
-                          <a
-                            href={c.receiptUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="iconbtn"
-                            aria-label={`View receipt for ${c.description}`}
-                          >
-                            <Icon name="receipt" />
-                          </a>
-                        ) : (
-                          <span className="tiny muted" aria-label="No receipt">
-                            —
-                          </span>
-                        )}
-                      </td>
+              {/* Laptop: the table. */}
+              <div className={`${s.laptopOnly} ${s.tableWrap}`}>
+                <table className={`t ${s.table}`}>
+                  <caption className="sr-only">Costs</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col" style={{ width: "8%" }}>
+                        Date
+                      </th>
+                      <th scope="col" style={{ width: "24%" }}>
+                        Description
+                      </th>
+                      <th scope="col" style={{ width: "16%" }}>
+                        Category
+                      </th>
+                      <th scope="col" style={{ width: "12%", textAlign: "right" }}>
+                        Total
+                      </th>
+                      <th scope="col" style={{ width: "12%" }}>
+                        Paid by
+                      </th>
+                      <th scope="col" style={{ width: "12%" }}>
+                        For
+                      </th>
+                      <th scope="col" style={{ width: "10%", textAlign: "right" }}>
+                        Per person
+                      </th>
+                      <th scope="col" style={{ width: "6%", textAlign: "center" }}>
+                        Receipt
+                      </th>
                     </tr>
-                  );
-                })}
-              </tbody>
-              <tfoot>
-                <tr>
-                  <td />
-                  <td>
-                    {filtered ? `${shown.length} of ${costs.length}` : shown.length}{" "}
-                    {costs.length === 1 ? "cost" : "costs"}
-                  </td>
-                  <td />
-                  <td style={{ textAlign: "right" }}>
-                    <span className="money">{money(shownTotal)}</span>
-                  </td>
-                  <td colSpan={4} />
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        </>
-      )}
+                  </thead>
+                  <tbody>
+                    {shown.map((c) => {
+                      const payer = who.get(c.paidBy);
+                      return (
+                        <tr key={c.id}>
+                          <td className="num" style={{ whiteSpace: "nowrap" }}>
+                            {monthDay.format(utc(c.date))}
+                          </td>
+                          <td>
+                            <Link href={href(c)} className={s.rowLink}>
+                              {c.description}
+                            </Link>
+                          </td>
+                          <td>
+                            <Stamp kind="cost" category={c.category} />
+                          </td>
+                          <td style={{ textAlign: "right" }}>
+                            <span className="money">{money(c.amount)}</span>
+                          </td>
+                          <td>
+                            {payer && (
+                              <span className="row" style={{ gap: 6 }}>
+                                <Avatar person={payer} />
+                                {payer.name}
+                              </span>
+                            )}
+                          </td>
+                          <td>
+                            <AvatarStack people={peopleFor(c)} />
+                          </td>
+                          <td className="num" style={{ textAlign: "right" }}>
+                            {perText(c)}
+                          </td>
+                          <td style={{ textAlign: "center" }}>
+                            {c.receiptUrl ? (
+                              <a
+                                href={c.receiptUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="iconbtn"
+                                aria-label={`View receipt for ${c.description}`}
+                              >
+                                <Icon name="receipt" />
+                              </a>
+                            ) : (
+                              <span className="tiny muted" aria-label="No receipt">
+                                —
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td />
+                      <td>
+                        {filtered ? `${shown.length} of ${costs.length}` : shown.length}{" "}
+                        {costs.length === 1 ? "cost" : "costs"}
+                      </td>
+                      <td />
+                      <td style={{ textAlign: "right" }}>
+                        <span className="money">{money(shownTotal)}</span>
+                      </td>
+                      <td colSpan={4} />
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </>
+          )}
+        </div>
+        {aside && <aside className={`${s.laptopOnly} ${s.aside}`}>{aside}</aside>}
+      </div>
 
       <Link href={`/trips/${tripId}/costs/new`} className={`fab ${s.fab}`}>
         <Icon name="plus" />
