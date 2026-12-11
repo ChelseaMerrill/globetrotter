@@ -32,3 +32,7 @@ Values that aren't stored in Vercel (for example the Google sign-in client) are 
 | `npm run db:generate`                         | Create a migration after changing `src/db/schema.ts`  |
 | `npm run db:migrate`                          | Apply migrations                                      |
 | `npm run db:studio`                           | Browse the database                                   |
+
+End-to-end tests start a dev server on port 3000 and a production build on 3001 (the
+offline tests need the service worker, which only registers in production). Set
+`E2E_PORT` to move both, e.g. `E2E_PORT=3100` uses 3100 and 3101.

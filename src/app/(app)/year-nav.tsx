@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icon";
+import { NEEDS_CONNECTION, useOnline } from "@/components/offline";
 import { Dialog } from "@/components/overlays";
 import { Button, Field, TextInput } from "@/components/ui";
 import { addYear, type AddYearState } from "./actions";
@@ -17,6 +18,7 @@ export function YearNav({ years, currentYear }: { years: number[]; currentYear: 
   const pathname = usePathname();
   const listRef = useRef<HTMLUListElement>(null);
   const [adding, setAdding] = useState(false);
+  const online = useOnline();
   const activeYear = pathname.match(/^\/year\/(\d{4})/)?.[1];
 
   useEffect(() => {
@@ -61,7 +63,9 @@ export function YearNav({ years, currentYear }: { years: number[]; currentYear: 
           <button
             type="button"
             className="ynav add"
-            aria-label="Add year"
+            aria-label={online ? "Add year" : `Add year · ${NEEDS_CONNECTION}`}
+            disabled={!online}
+            data-offline={online ? undefined : ""}
             onClick={() => setAdding(true)}
           >
             <Icon name="plus" size="s" />

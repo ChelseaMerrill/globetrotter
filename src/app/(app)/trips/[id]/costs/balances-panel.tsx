@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useId, useState } from "react";
 import { Icon } from "@/components/icon";
+import { NEEDS_CONNECTION, SaveButton, useOnline } from "@/components/offline";
 import { ConfirmDialog, Sheet } from "@/components/overlays";
 import { Alert, Avatar, Button, TextInput, type Person } from "@/components/ui";
 import { deletePayment, savePayment, type PaymentState } from "@/app/trips/payment-actions";
@@ -59,6 +60,8 @@ export function BalancesPanel({
   compact?: boolean;
 }) {
   const [open, setOpen] = useState<Open>(null);
+  // Offline, balances stay readable but payments can't be recorded or changed (F30).
+  const online = useOnline();
   const who = new Map(travelers.map((t) => [t.id, t]));
   const name = (id: string) => who.get(id)?.name ?? "Someone";
   const money = (m: number) => formatMoney(m, currency);
@@ -148,7 +151,8 @@ export function BalancesPanel({
                 <Button
                   variant="sec"
                   small
-                  aria-label={`Record a payment from ${name(d.from)} to ${name(d.to)}`}
+                  aria-label={`Record a payment from ${name(d.from)} to ${name(d.to)}${online ? "" : ` · ${NEEDS_CONNECTION}`}`}
+                  disabled={!online}
                   onClick={() => setOpen({ kind: "new", from: d.from, to: d.to })}
                 >
                   Record
@@ -169,6 +173,7 @@ export function BalancesPanel({
               variant="ghost"
               small
               icon="plus"
+              disabled={!online}
               onClick={() => setOpen({ kind: "new", from: other.id, to: me.id })}
             >
               Record a payment
@@ -186,6 +191,7 @@ export function BalancesPanel({
                 <button
                   type="button"
                   className={`row ${s.history}`}
+                  disabled={!online}
                   onClick={() => setOpen({ kind: "edit", payment: p })}
                 >
                   <Avatar person={who.get(p.from)!} />
@@ -373,7 +379,7 @@ function PaymentForm({
         )}
       </div>
 
-      <Button type="submit" block disabled={pending}>
+      <SaveButton pending={pending}>
         {pending
           ? "Saving…"
           : editing
@@ -381,7 +387,7 @@ function PaymentForm({
             : minor && minor > 0
               ? `Record ${money(minor)}`
               : "Record payment"}
-      </Button>
+      </SaveButton>
 
       {editing && (
         <>

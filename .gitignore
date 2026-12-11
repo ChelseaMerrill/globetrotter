@@ -45,3 +45,6 @@ next-env.d.ts
 # drizzle-kit / playwright
 /test-results/
 /playwright-report/
+
+# service worker, built from src/sw by scripts/build-sw.mjs
+/public/sw.js

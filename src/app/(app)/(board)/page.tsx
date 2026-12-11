@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Icon } from "@/components/icon";
-import { ButtonLink, PassportStamp, Skeleton } from "@/components/ui";
+import { OnlineButtonLink, OnlineLink } from "@/components/offline";
+import { PassportStamp, Skeleton } from "@/components/ui";
 import { getHome, type HomeData } from "@/data/home";
 import { formatMoneyCompact } from "@/lib/money/format";
 import { stampFor, TripCard } from "../trip-card";
@@ -15,10 +16,10 @@ export default function Home() {
       <Suspense fallback={<HomeSkeleton />}>
         <HomeContent />
       </Suspense>
-      <Link href="/trips/new" className={`fab nobar ${styles.fab}`}>
+      <OnlineLink href="/trips/new" className={`fab nobar ${styles.fab}`}>
         <Icon name="plus" />
         New trip
-      </Link>
+      </OnlineLink>
     </main>
   );
 }
@@ -35,9 +36,9 @@ async function HomeContent() {
             <h2 id="coming-up" className={`sp ${styles.title}`}>
               Coming up
             </h2>
-            <ButtonLink href="/trips/new" icon="plus" className={styles.newTrip}>
+            <OnlineButtonLink href="/trips/new" icon="plus" className={styles.newTrip}>
               New trip
-            </ButtonLink>
+            </OnlineButtonLink>
           </div>
           {home.comingUp.length > 0 ? (
             <div className={styles.grid}>
@@ -47,7 +48,7 @@ async function HomeContent() {
             </div>
           ) : (
             <p className="muted" style={{ margin: 0 }}>
-              Nothing booked yet. <Link href="/trips/new">Plan a trip</Link>
+              Nothing booked yet. <OnlineLink href="/trips/new">Plan a trip</OnlineLink>
             </p>
           )}
         </section>
@@ -169,9 +170,9 @@ function FirstUse() {
       <p className="muted" style={{ margin: 0, maxWidth: 290 }}>
         Add your first trip — dates can wait. Ideas, plans and costs all live inside it.
       </p>
-      <ButtonLink href="/trips/new" icon="plus" style={{ marginTop: 6 }}>
+      <OnlineButtonLink href="/trips/new" icon="plus" style={{ marginTop: 6 }}>
         Plan a trip
-      </ButtonLink>
+      </OnlineButtonLink>
     </div>
   );
 }

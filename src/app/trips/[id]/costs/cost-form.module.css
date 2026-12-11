@@ -168,3 +168,8 @@
   background: #f3eadb;
   font-size: 14.5px;
 }
+
+.scanInstead[data-offline] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

@@ -9,6 +9,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { Icon } from "@/components/icon";
+import { SaveButton } from "@/components/offline";
 import { Segmented } from "@/components/overlays";
 import { Alert, Avatar, Button, TextInput } from "@/components/ui";
 import { shrinkImage } from "@/lib/shrink-image";
@@ -302,9 +303,9 @@ export function NewTripForm({
       </div>
 
       <div className={styles.footer}>
-        <Button type="submit" block disabled={pending}>
+        <SaveButton pending={pending}>
           {trip ? (pending ? "Saving…" : "Save changes") : pending ? "Creating…" : "Create trip"}
-        </Button>
+        </SaveButton>
       </div>
     </form>
   );

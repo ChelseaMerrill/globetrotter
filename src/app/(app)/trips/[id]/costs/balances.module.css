@@ -119,6 +119,10 @@
   cursor: pointer;
 }
 
+.history:disabled {
+  cursor: default;
+}
+
 li + li > .history {
   border-top: 1px solid var(--line);
 }

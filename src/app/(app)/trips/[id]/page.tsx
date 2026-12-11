@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/icon";
-import { ButtonLink, Skeleton } from "@/components/ui";
+import { OnlineButtonLink } from "@/components/offline";
+import { Skeleton } from "@/components/ui";
 import { getItinerary } from "@/data/itinerary";
 import { getTrip } from "@/data/trips";
 import { todayIn } from "@/lib/home";
@@ -35,9 +36,9 @@ async function Itinerary({ params, searchParams }: PageProps<"/trips/[id]">) {
         title="No dates yet"
         text="Add the trip’s dates to start planning your days."
         action={
-          <ButtonLink href={`/trips/${id}/edit`} icon="calendar">
+          <OnlineButtonLink href={`/trips/${id}/edit`} icon="calendar">
             Add dates
-          </ButtonLink>
+          </OnlineButtonLink>
         }
       />
     );

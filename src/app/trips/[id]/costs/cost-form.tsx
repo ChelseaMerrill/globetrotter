@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useId, useState } from "react";
 import { Icon } from "@/components/icon";
+import { SaveButton, OnlineLink } from "@/components/offline";
 import { ConfirmDialog, Segmented } from "@/components/overlays";
 import { Alert, Avatar, Button, PersonChip, TextInput } from "@/components/ui";
 import { deleteCost, saveCost, type CostState } from "@/app/trips/cost-actions";
@@ -218,11 +219,14 @@ export function CostForm({
       <div className={styles.body}>
         {errors.form && <Alert title={errors.form} />}
         {!cost && !scan && (
-          <a href={`/trips/${tripId}/costs/scan`} className={`card row ${styles.scanInstead}`}>
+          <OnlineLink
+            href={`/trips/${tripId}/costs/scan`}
+            className={`card row ${styles.scanInstead}`}
+          >
             <Icon name="camera" />
             <strong className="sp">Scan a receipt instead</strong>
             <Icon name="navigate" size="s" />
-          </a>
+          </OnlineLink>
         )}
 
         <div className="field">
@@ -557,9 +561,7 @@ export function CostForm({
       </div>
 
       <div className={styles.footer}>
-        <Button type="submit" block disabled={pending}>
-          {pending ? "Saving…" : "Save cost"}
-        </Button>
+        <SaveButton pending={pending}>{pending ? "Saving…" : "Save cost"}</SaveButton>
       </div>
     </form>
   );

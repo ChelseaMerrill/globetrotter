@@ -25,6 +25,9 @@
 
 .settings {
   grid-area: settings;
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
 .nav {

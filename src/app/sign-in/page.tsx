@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { signIn } from "@/auth";
+import { ForgetOfflineCopy } from "@/components/offline";
 import { Alert, PassportStamp } from "@/components/ui";
 import styles from "./sign-in.module.css";
 
@@ -36,6 +37,8 @@ async function SignInError({
 export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   return (
     <main className={styles.page}>
+      {/* Signed out: the saved offline copy of the owner's trips goes too. */}
+      <ForgetOfflineCopy />
       <div className={styles.hero} aria-hidden="true">
         {/* eslint-disable-next-line @next/next/no-img-element -- static decorative SVG */}
         <img className={styles.map} src="/brand/sign-in-map.svg" alt="" />

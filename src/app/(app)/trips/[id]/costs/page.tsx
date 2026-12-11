@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Icon } from "@/components/icon";
-import { ButtonLink, Skeleton } from "@/components/ui";
+import { OnlineButtonLink } from "@/components/offline";
+import { Skeleton } from "@/components/ui";
 import { SavedToast } from "./saved-toast";
 import styles from "../trip.module.css";
 import { BalancesPanel } from "./balances-panel";
@@ -67,12 +68,12 @@ async function Costs({ params }: Pick<PageProps<"/trips/[id]/costs">, "params">)
             Log what you spend as you go — or snap a receipt and split it item by item.
           </p>
           <div className="col" style={{ marginTop: 6, gap: 10 }}>
-            <ButtonLink href={`/trips/${id}/costs/new`} icon="plus">
+            <OnlineButtonLink href={`/trips/${id}/costs/new`} icon="plus">
               Add a cost
-            </ButtonLink>
-            <ButtonLink href={`/trips/${id}/costs/scan`} variant="sec" icon="camera">
+            </OnlineButtonLink>
+            <OnlineButtonLink href={`/trips/${id}/costs/scan`} variant="sec" icon="camera">
               Scan a receipt
-            </ButtonLink>
+            </OnlineButtonLink>
           </div>
         </div>
       ) : (
