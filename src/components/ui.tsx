@@ -172,15 +172,20 @@ export function Avatar({ person, large }: { person: Person; large?: boolean }) {
   );
 }
 
+/**
+ * Overlapping avatars, then "+N" for the rest (S-Long: 12 travelers).
+ * One image named with everyone, so a screen reader hears the whole list once.
+ */
 export function AvatarStack({ people, max = 4 }: { people: Person[]; max?: number }) {
+  if (!people.length) return null;
   const shown = people.slice(0, max);
   const extra = people.length - shown.length;
   return (
-    <span className="stack" aria-label={people.map((p) => p.name).join(", ")}>
-      {shown.map((p) => (
-        <Avatar key={p.name} person={p} />
+    <span className="stack" role="img" aria-label={people.map((p) => p.name).join(", ")}>
+      {shown.map((p, i) => (
+        <Avatar key={`${i}-${p.name}`} person={p} />
       ))}
-      {extra > 0 && <span className="av x1">+{extra}</span>}
+      {extra > 0 && <span className="av more">+{extra}</span>}
     </span>
   );
 }

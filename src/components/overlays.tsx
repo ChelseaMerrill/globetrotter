@@ -73,7 +73,9 @@ export function Dialog({
 
 /**
  * Destructive confirmation: name the thing, state the consequence,
- * make the safe choice the quiet one.
+ * make the safe choice the quiet one (Main board). Wording everywhere:
+ * title `Delete “Name”?`, confirm `Delete <thing>` (danger), cancel `Keep it`
+ * (`Cancel` only when the person types to confirm, as for a trip).
  */
 export function ConfirmDialog({
   open,
@@ -82,7 +84,7 @@ export function ConfirmDialog({
   title,
   consequence,
   confirmLabel,
-  cancelLabel = "Cancel",
+  cancelLabel = "Keep it",
   confirmIcon = "trash",
   children,
 }: {
