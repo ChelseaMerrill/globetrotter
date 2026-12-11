@@ -157,6 +157,12 @@ test("an upcoming trip's itinerary, ideas, costs and attachments open offline", 
   await expect(
     page.getByRole("link", { name: "Add cost · needs a connection" }).filter({ visible: true }),
   ).toHaveAttribute("aria-disabled", "true");
+  // Scanning needs a connection too (phone: camera button; laptop: Scan receipt).
+  await expect(
+    page
+      .getByRole("link", { name: /^Scan receipt · needs a connection$/ })
+      .filter({ visible: true }),
+  ).toHaveAttribute("aria-disabled", "true");
   await expect(banner(page)).toBeVisible();
   await shot(page, "offline-costs");
 

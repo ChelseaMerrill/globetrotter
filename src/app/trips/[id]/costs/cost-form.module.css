@@ -158,3 +158,18 @@
   border-top: 1px solid var(--line);
   margin-top: auto;
 }
+
+.scanInstead {
+  min-height: 52px;
+  padding: 0 14px;
+  gap: 10px;
+  text-decoration: none;
+  color: inherit;
+  background: #f3eadb;
+  font-size: 14.5px;
+}
+
+.scanInstead[data-offline] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

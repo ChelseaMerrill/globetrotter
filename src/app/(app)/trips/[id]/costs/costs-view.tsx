@@ -221,6 +221,15 @@ export function CostsView({
               plain
             />
             <OnlineButtonLink
+              href={`/trips/${tripId}/costs/scan`}
+              variant="sec"
+              icon="camera"
+              small
+              className={s.laptopOnly}
+            >
+              Scan receipt
+            </OnlineButtonLink>
+            <OnlineButtonLink
               href={`/trips/${tripId}/costs/new`}
               icon="plus"
               small
@@ -432,6 +441,13 @@ export function CostsView({
         {aside && <aside className={`${s.laptopOnly} ${s.aside}`}>{aside}</aside>}
       </div>
 
+      <OnlineLink
+        href={`/trips/${tripId}/costs/scan`}
+        className={`fab2 ${s.fab2}`}
+        aria-label="Scan receipt"
+      >
+        <Icon name="camera" />
+      </OnlineLink>
       <OnlineLink href={`/trips/${tripId}/costs/new`} className={`fab ${s.fab}`}>
         <Icon name="plus" />
         Add cost

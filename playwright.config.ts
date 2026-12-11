@@ -45,6 +45,8 @@ export default defineConfig({
       command: `npx next dev -p ${port}`,
       url: `http://localhost:${port}`,
       reuseExistingServer: !process.env.CI,
+      // Receipt scans use a canned reading in tests (see src/data/receipt-reader.ts).
+      env: { RECEIPT_READER: "fake" },
     },
     {
       // A production build, so the service worker registers (see e2e/offline.spec.ts).

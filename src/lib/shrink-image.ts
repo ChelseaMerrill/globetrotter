@@ -15,5 +15,6 @@ export async function shrinkImage(file: File, maxSide = 2000, quality = 0.85): P
     canvas.toBlob(resolve, "image/jpeg", quality),
   );
   if (!blob) throw new Error("Couldn't read that photo");
-  return new File([blob], "cover.jpg", { type: "image/jpeg" });
+  const base = file.name.replace(/\.[^.]*$/, "") || "photo";
+  return new File([blob], `${base}.jpg`, { type: "image/jpeg" });
 }
