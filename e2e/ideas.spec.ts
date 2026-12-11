@@ -260,3 +260,85 @@ test("idea detail: status, edit and delete", async ({ page }) => {
   await expect(page.getByText("Idea deleted")).toBeVisible();
   await expect(cards(page)).toHaveCount(5);
 });
+
+test("Flow 3: schedule an idea into the itinerary", async ({ page }) => {
+  const ids = await seedBoard();
+  // Staying in Lisbon until the 17th, then Porto; a café booked on Friday morning.
+  for (const [gid, name, address, start, end] of [
+    [
+      "e2e-flat",
+      "Alfama flat",
+      "R. da Rosa 1, 1200-385 Lisboa, Portugal",
+      "2027-06-12",
+      "2027-06-17",
+    ],
+    [
+      "e2e-hotel",
+      "Porto hotel",
+      "R. das Flores 2, 4050-262 Porto, Portugal",
+      "2027-06-17",
+      "2027-06-21",
+    ],
+  ]) {
+    const [p] = await sql`
+      insert into place (google_place_id, name, address, types) values (${gid}, ${name}, ${address}, ${["lodging"]})
+      on conflict (google_place_id) do update set address = excluded.address returning id`;
+    await sql`
+      insert into itinerary_item (trip_id, place_id, title, category, start_date, end_date, all_day, time_zone)
+      values (${tripId}, ${p.id}, ${name}, 'lodging', ${start}, ${end}, true, 'Europe/Lisbon')`;
+  }
+  await sql`
+    insert into itinerary_item (trip_id, title, category, start_date, end_date, start_time, end_time, time_zone)
+    values (${tripId}, 'Café Santiago', 'food', '2027-06-18', '2027-06-18', '11:00', '12:00', 'Europe/Lisbon')`;
+
+  await page.goto(`/trips/${tripId}/ideas/${ids["Livraria Lello"]}`);
+  await page.getByRole("button", { name: "Schedule it" }).click();
+  const sheet = page.getByRole("dialog", { name: "Schedule Livraria Lello" });
+  await expect(
+    sheet.getByText(/You’re in Porto Thu, Jun 17 – .* other days are dimmed/),
+  ).toBeVisible();
+  // Starts on the first Porto day.
+  await expect(sheet.getByRole("button", { name: "Thu, Jun 17, Porto" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await sheet.getByRole("button", { name: "Fri, Jun 18, Porto" }).click();
+  await sheet.getByLabel("Starts").fill("11:30");
+  await sheet.getByLabel("Ends").fill("12:30");
+  await expect(sheet.getByRole("status")).toHaveText(
+    "Open then (09:30–19:00) · Overlaps Café Santiago",
+  );
+  await sheet.getByLabel("Starts").fill("09:30");
+  await sheet.getByLabel("Ends").fill("10:30");
+  await expect(sheet.getByRole("status")).toHaveText(
+    "Open then (09:30–19:00) · nothing else scheduled",
+  );
+  await shot(page, "schedule");
+  const axe = await new AxeBuilder({ page }).include("dialog").analyze();
+  expect(axe.violations).toEqual([]);
+
+  await sheet.getByRole("button", { name: "Add to Fri, Jun 18" }).click();
+  await expect(page).toHaveURL(`/trips/${tripId}?day=2027-06-18`, { timeout: 15_000 });
+  await expect(
+    page
+      .getByRole("button", { name: /^Livraria Lello/ })
+      .filter({ visible: true })
+      .first(),
+  ).toBeVisible();
+  const [row] = await sql`
+    select i.status, it.start_time::text as start, it.end_time::text as "end",
+      it.place_id = i.place_id as same_place
+    from itinerary_item it join idea i on i.id = it.idea_id where i.id = ${ids["Livraria Lello"]}`;
+  expect(row).toEqual({ status: "planned", start: "09:30:00", end: "10:30:00", same_place: true });
+
+  // Linked both ways: the idea shows where it sits in the itinerary.
+  await page.goto(`/trips/${tripId}/ideas/${ids["Livraria Lello"]}`);
+  await expect(page.getByRole("radio", { name: "Planned" })).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+  await expect(page.getByRole("link", { name: "Fri, Jun 18 · 09:30–10:30" })).toHaveAttribute(
+    "href",
+    `/trips/${tripId}?day=2027-06-18`,
+  );
+});

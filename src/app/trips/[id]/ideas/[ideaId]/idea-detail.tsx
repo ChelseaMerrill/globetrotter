@@ -6,16 +6,43 @@ import { SaveButton, useOnline } from "@/components/offline";
 import { ConfirmDialog, Sheet } from "@/components/overlays";
 import { Alert, Button, Stamp } from "@/components/ui";
 import { deleteIdea, setIdeaStatus, updateIdea, type IdeaState } from "@/app/trips/idea-actions";
-import type { IdeaRow } from "@/data/ideas";
+import Link from "next/link";
+import type { IdeaRow, IdeaScheduleRow } from "@/data/ideas";
+import type { CalendarItem } from "@/lib/itinerary";
+import type { ScheduleDay } from "@/lib/schedule";
 import { placeCategories, type PlaceCategory } from "@/lib/categories";
 import { ideaStatuses, MAX_IDEA_NAME, MAX_IDEA_NOTES, type IdeaStatus } from "@/lib/ideas";
 import { directionsUrl, priceLabel, shortArea, siteLabel, todaysHours } from "@/lib/places";
 import { IdeaPhoto } from "@/app/(app)/trips/[id]/ideas/idea-bits";
 import s from "./idea-detail.module.css";
+import { dayLabel, ScheduleForm } from "./schedule-sheet";
 
-export function IdeaDetail({ tripId, idea }: { tripId: string; idea: IdeaRow }) {
+export function IdeaDetail({
+  tripId,
+  idea,
+  schedule,
+  days,
+  items,
+  today: tripToday,
+  tripZone,
+}: {
+  tripId: string;
+  idea: IdeaRow;
+  schedule: IdeaScheduleRow[];
+  days: ScheduleDay[];
+  items: CalendarItem[];
+  today: string;
+  tripZone: string;
+}) {
+  const [scheduling, setScheduling] = useState(false);
   const online = useOnline();
   const [status, setStatus] = useState<IdeaStatus>(idea.status);
+  // Follow the saved status when it changes elsewhere (scheduling makes it Planned).
+  const [savedStatus, setSavedStatus] = useState(idea.status);
+  if (idea.status !== savedStatus) {
+    setSavedStatus(idea.status);
+    setStatus(idea.status);
+  }
   const [statusError, setStatusError] = useState<string | null>(null);
   const [, startStatus] = useTransition();
   const [editing, setEditing] = useState(false);
@@ -106,6 +133,18 @@ export function IdeaDetail({ tripId, idea }: { tripId: string; idea: IdeaRow }) 
         )}
 
         <ul className={s.facts} aria-label="Details">
+          {schedule.map((r) => (
+            <li key={r.id}>
+              <Icon name="calendar" size="s" />
+              <Link href={`/trips/${tripId}?day=${r.startDate}`} className={`sp ${s.link}`}>
+                {dayLabel(r.startDate)}
+                {r.allDay || !r.startTime
+                  ? " · all day"
+                  : ` · ${r.startTime}${r.endTime ? `–${r.endTime}` : ""}`}
+              </Link>
+              <span className="small muted">In the itinerary</span>
+            </li>
+          ))}
           {(idea.rating !== null || idea.priceLevel !== null) && (
             <li>
               <Icon name="star" size="s" />
@@ -156,7 +195,7 @@ export function IdeaDetail({ tripId, idea }: { tripId: string; idea: IdeaRow }) 
 
       <div className={s.footer}>
         <a
-          className="btn sec block"
+          className={`btn sec ${s.nav}`}
           href={directionsUrl({ name: idea.name, googlePlaceId: idea.googlePlaceId })}
           target="_blank"
           rel="noreferrer"
@@ -164,8 +203,29 @@ export function IdeaDetail({ tripId, idea }: { tripId: string; idea: IdeaRow }) 
           <Icon name="navigate" />
           Navigate
         </a>
+        <Button
+          className={s.schedule}
+          icon="calendar"
+          disabled={!online}
+          onClick={() => setScheduling(true)}
+        >
+          {online ? "Schedule it" : "Schedule it · needs a connection"}
+        </Button>
       </div>
 
+      <Sheet open={scheduling} onClose={() => setScheduling(false)} label={`Schedule ${idea.name}`}>
+        {scheduling && (
+          <ScheduleForm
+            tripId={tripId}
+            idea={idea}
+            days={days}
+            items={items}
+            today={tripToday}
+            tripZone={tripZone}
+            onClose={() => setScheduling(false)}
+          />
+        )}
+      </Sheet>
       <Sheet open={editing} onClose={() => setEditing(false)} label="Edit idea">
         {editing && (
           <EditIdea

@@ -387,9 +387,10 @@ test("book something: confirmation, link, attachment, cost, delete", async ({ pa
   await expect(
     detail.getByRole("link", { name: /\$282\.10 · paid by Alex · split 3 ways/ }),
   ).toBeVisible();
+  // The item links back to its idea's own page.
   await expect(detail.getByRole("link", { name: "Sintra day tour", exact: true })).toHaveAttribute(
     "href",
-    `/trips/${tripId}/ideas`,
+    new RegExp(`^/trips/${tripId}/ideas/[0-9a-f-]{36}$`),
   );
   await expect(
     detail.getByRole("link", { name: "Navigate to Sintra day tour in Google Maps" }),

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, min } from "drizzle-orm";
+import { and, asc, desc, eq, min } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireOwner } from "@/lib/auth-guard";
 import { isTripId } from "./trips";
@@ -61,3 +61,28 @@ export async function getIdea(tripId: string, ideaId: string): Promise<IdeaRow |
     .limit(1);
   return row ?? null;
 }
+
+/** Where an idea sits in the itinerary, so its page can link back (F10). */
+export async function ideaSchedule(tripId: string, ideaId: string) {
+  await requireOwner();
+  if (!isTripId(tripId) || !isTripId(ideaId)) return [];
+  const i = schema.itineraryItem;
+  const rows = await db()
+    .select({
+      id: i.id,
+      startDate: i.startDate,
+      startTime: i.startTime,
+      endTime: i.endTime,
+      allDay: i.allDay,
+    })
+    .from(i)
+    .where(and(eq(i.ideaId, ideaId), eq(i.tripId, tripId)))
+    .orderBy(asc(i.startDate), asc(i.startTime));
+  return rows.map((r) => ({
+    ...r,
+    startTime: r.startTime?.slice(0, 5) ?? null,
+    endTime: r.endTime?.slice(0, 5) ?? null,
+  }));
+}
+
+export type IdeaScheduleRow = Awaited<ReturnType<typeof ideaSchedule>>[number];
