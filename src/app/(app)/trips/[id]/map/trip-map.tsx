@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/icon";
 import { OnlineButtonLink, useOnline } from "@/components/offline";
+import { Sheet } from "@/components/overlays";
 import { IconButton, Stamp } from "@/components/ui";
 import { placeCategories, type PlaceCategory } from "@/lib/categories";
 import {
@@ -17,6 +18,7 @@ import {
 } from "@/lib/map";
 import { directionsUrl } from "@/lib/places";
 import { IdeaPhoto, StatusPill } from "../ideas/idea-bits";
+import { ExportForm } from "./export-sheet";
 import { GoogleCanvas } from "./google-canvas";
 import { MapPin } from "./map-pin";
 import { SketchCanvas } from "./sketch-canvas";
@@ -42,13 +44,33 @@ const detailsHref = (tripId: string, p: MapPlace) =>
 /** Trip map (F26–F28, P-Map, L-Map, S-Map). */
 export function TripMap({
   tripId,
+  title,
   places,
   setup,
 }: {
   tripId: string;
+  title: string;
   places: MapPlace[];
   setup: MapSetup;
 }) {
+  const [exporting, setExporting] = useState(false);
+  const exportSheet = (
+    <Sheet open={exporting} onClose={() => setExporting(false)} label="Export to Google My Maps">
+      {exporting && (
+        <ExportForm title={title} places={places} onClose={() => setExporting(false)} />
+      )}
+    </Sheet>
+  );
+  const exportButton = places.length > 0 && (
+    <button
+      type="button"
+      className="iconbtn bg"
+      aria-label="Export to Google My Maps"
+      onClick={() => setExporting(true)}
+    >
+      <Icon name="download" />
+    </button>
+  );
   const online = useOnline();
   const [filter, setFilter] = useState<MapFilter>("all");
   const [selected, setSelected] = useState<string | null>(null);
@@ -92,11 +114,9 @@ export function TripMap({
     );
   }
 
-  if (!online) return <OfflineList tripId={tripId} places={places} />;
-
   const canvas: CanvasProps = { places: shown, selected, onSelect: setSelected, me, focus };
 
-  return (
+  const mapLayout = (
     <div className={s.layout}>
       <div className={s.wrap}>
         {setup.kind === "google" ? (
@@ -143,6 +163,7 @@ export function TripMap({
           >
             <Icon name="info" />
           </button>
+          {exportButton}
         </div>
 
         {legend && <Legend onClose={() => setLegend(false)} />}
@@ -222,6 +243,18 @@ export function TripMap({
       )}
     </div>
   );
+
+  // The export sheet stays put when the connection drops, so it keeps its choices.
+  return (
+    <>
+      {online ? (
+        mapLayout
+      ) : (
+        <OfflineList tripId={tripId} places={places} exportButton={exportButton} />
+      )}
+      {exportSheet}
+    </>
+  );
 }
 
 function Preview({
@@ -291,12 +324,23 @@ function Legend({ onClose }: { onClose: () => void }) {
 }
 
 /** Offline (S-Map): the map needs a connection, so list the places by town. */
-function OfflineList({ tripId, places }: { tripId: string; places: MapPlace[] }) {
+function OfflineList({
+  tripId,
+  places,
+  exportButton,
+}: {
+  tripId: string;
+  places: MapPlace[];
+  exportButton: React.ReactNode;
+}) {
   return (
     <div className="col" style={{ gap: 14 }}>
-      <p className="small muted" style={{ margin: 0 }}>
-        The map needs a connection. Here are your places.
-      </p>
+      <div className={s.offlineHead}>
+        <p className="small muted sp" style={{ margin: 0 }}>
+          The map needs a connection. Here are your places.
+        </p>
+        {exportButton}
+      </div>
       {byTown(sortPlaces(places)).map((g) => (
         <section key={g.town} className="col" style={{ gap: 8 }} aria-label={g.town}>
           <p className="lbl" style={{ margin: 0 }}>

@@ -14,6 +14,7 @@ export type MapPlace = {
   address: string | null;
   photoRef: string | null;
   googlePlaceId: string | null;
+  notes: string | null;
   /** Items only. */
   startDate: string | null;
   endDate: string | null;

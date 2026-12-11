@@ -180,3 +180,53 @@ test("offline lists the places by town", async ({ page, context }) => {
   await shot(page, "map-offline");
   await context.setOffline(false);
 });
+
+test("export to Google My Maps downloads a KML file", async ({ page, context }) => {
+  await seed();
+  await sql`update trip set title = 'Portugal with the Crew' where id = ${tripId}`;
+  await page.goto(`/trips/${tripId}/map`);
+  await page.getByRole("button", { name: "Export to Google My Maps" }).click();
+  const sheet = page.getByRole("dialog", { name: "Export to Google My Maps" });
+  await expect(sheet.getByRole("checkbox", { name: /Itinerary places/ })).toBeChecked();
+  await expect(sheet.getByText("Portugal-with-the-Crew.kml")).toBeVisible();
+  await shot(page, "map-export");
+  const axe = await new AxeBuilder({ page }).include("dialog").analyze();
+  expect(axe.violations).toEqual([]);
+
+  // Both folders.
+  let [download] = await Promise.all([
+    page.waitForEvent("download"),
+    sheet.getByRole("button", { name: "Download KML" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe("Portugal-with-the-Crew.kml");
+  let kml = await readDownload(download);
+  expect(kml).toContain("<Folder><name>Itinerary</name>");
+  expect(kml).toContain("<Folder><name>Ideas</name>");
+  expect(kml).toContain("<name>Belém Tower</name>");
+  expect(kml).toContain("Mon, Jun 14 · 10:00");
+  expect(kml).not.toContain("<name>Pack</name>");
+
+  // Without ideas; and it works offline (built in the browser).
+  await sheet.getByText("Unscheduled ideas").click();
+  await expect(sheet.getByRole("checkbox", { name: /Unscheduled ideas/ })).not.toBeChecked();
+  await context.setOffline(true);
+  [download] = await Promise.all([
+    page.waitForEvent("download"),
+    sheet.getByRole("button", { name: "Download KML" }).click(),
+  ]);
+  kml = await readDownload(download);
+  expect(kml).toContain("<Folder><name>Itinerary</name>");
+  expect(kml).not.toContain("Livraria Lello");
+  await context.setOffline(false);
+
+  // Nothing ticked, nothing to download.
+  await sheet.getByText("Itinerary places").click();
+  await expect(sheet.getByRole("button", { name: "Download KML" })).toBeDisabled();
+});
+
+async function readDownload(download: import("@playwright/test").Download) {
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const c of stream) chunks.push(Buffer.from(c));
+  return Buffer.concat(chunks).toString("utf8");
+}

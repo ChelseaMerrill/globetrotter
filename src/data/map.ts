@@ -31,6 +31,7 @@ export async function getMapPlaces(tripId: string): Promise<MapPlace[]> {
         endDate: i.endDate,
         startTime: i.startTime,
         allDay: i.allDay,
+        notes: i.notes,
         ...placeCols,
       })
       .from(i)
@@ -42,6 +43,7 @@ export async function getMapPlaces(tripId: string): Promise<MapPlace[]> {
         id: schema.idea.id,
         name: schema.idea.name,
         category: schema.idea.category,
+        notes: schema.idea.notes,
         ...placeCols,
       })
       .from(schema.idea)
