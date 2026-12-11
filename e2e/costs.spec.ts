@@ -35,7 +35,13 @@ test.afterEach(async () => {
   await sql`delete from trip where id = ${tripId}`;
 });
 
-const costRows = (page: Page) => page.getByRole("list", { name: "Costs" }).getByRole("listitem");
+/** Phone cards or laptop table rows, whichever is showing. */
+const costRows = (page: Page) =>
+  page
+    .getByRole("list", { name: "Costs" })
+    .getByRole("listitem")
+    .or(page.getByRole("table", { name: "Costs" }).locator("tbody tr"))
+    .filter({ visible: true });
 
 async function shares(costId: string) {
   return sql`
@@ -48,7 +54,7 @@ test("add a foreign cost split equally, linked to an item; then edit to exact", 
 }) => {
   await page.goto(`/trips/${tripId}/costs`);
   await expect(page.getByRole("heading", { name: "No costs yet" })).toBeVisible();
-  await page.getByRole("link", { name: "Add cost" }).click();
+  await page.getByRole("link", { name: "Add a cost" }).click();
   // First visit compiles the page in dev; allow for a busy machine.
   await expect(page.getByRole("heading", { name: "Add cost" })).toBeVisible({ timeout: 15_000 });
 
@@ -84,7 +90,7 @@ test("add a foreign cost split equally, linked to an item; then edit to exact", 
   await expect(page.getByRole("status").filter({ hasText: "Cost saved" })).toBeVisible();
   await expect(costRows(page)).toHaveCount(1);
   await expect(costRows(page)).toContainText("Sintra day tour");
-  await expect(costRows(page)).toContainText("paid by Alex");
+  await expect(costRows(page)).toContainText("Alex");
 
   const [cost] = await sql`select * from cost where trip_id = ${tripId}`;
   expect(cost).toMatchObject({
@@ -164,7 +170,11 @@ test("shares, a receipt photo, and delete", async ({ page }) => {
   await expect(page.getByText("New photo")).toBeVisible();
   await page.getByRole("button", { name: "Save cost" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Cost saved" })).toBeVisible();
-  await expect(costRows(page)).toContainText("receipt");
+  await expect(
+    costRows(page)
+      .getByText("Receipt")
+      .or(costRows(page).getByRole("link", { name: "View receipt for Groceries" })),
+  ).toBeVisible();
 
   const [cost] = await sql`select * from cost where trip_id = ${tripId}`;
   expect(cost.split_method).toBe("shares");
@@ -177,7 +187,7 @@ test("shares, a receipt photo, and delete", async ({ page }) => {
     [1800, 1],
   ]);
 
-  await costRows(page).getByRole("link").click();
+  await costRows(page).getByRole("link").first().click();
   await expect(page.getByText("Saved photo")).toBeVisible();
   await page.getByRole("button", { name: "Delete cost" }).click();
   const confirm = page.getByRole("dialog", { name: "Delete Groceries?" });

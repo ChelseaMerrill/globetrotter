@@ -15,7 +15,7 @@ async function pickCurrency(page: Page, name: string) {
 
 test("home currency persists", async ({ page }, info) => {
   // One saved setting: running this in both projects at once would race.
-  test.skip(info.project.name !== "phone", "runs once, on phone");
+  test.skip(!info.project.name.endsWith("phone"), "runs once, on phone");
   // Tests share one database with production until per-environment branches
   // exist, so always put the setting back to USD.
   await page.goto("/settings");

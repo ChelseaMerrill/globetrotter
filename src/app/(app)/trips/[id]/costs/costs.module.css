@@ -1,40 +1,310 @@
-.list {
+/* Costs tab (P-Costs, L-Costs, S-Costs, S-Long). Phone first; laptop at 768px. */
+
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+@media (max-width: 767.98px) {
+  .laptopOnly {
+    display: none !important;
+  }
+}
+
+/* ---------- Summary ---------- */
+
+.summaryRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.summary {
+  flex: 1 1 360px;
+  padding: 14px;
+  gap: 10px;
+}
+
+.total {
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.bar {
+  height: 12px;
+}
+
+.bar > span + span {
+  border-left: 2px solid #fffcf5;
+}
+
+.legend,
+.sharesRow,
+.tiles,
+.cards,
+.compact {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.list li + li {
-  border-top: 1px solid var(--line);
+.legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 12px;
 }
 
-.row {
+.sharesRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line2);
+}
+
+.tiles {
+  display: none;
+}
+
+.tile[data-tone="me"] {
+  background: #dde8ef;
+  color: #1d4e6d;
+}
+.tile[data-tone="0"] {
+  background: #e0ebdb;
+  color: #2d5a36;
+}
+.tile[data-tone="1"] {
+  background: #eee1ee;
+  color: #553859;
+}
+.tile[data-tone="2"] {
+  background: #f3e7cf;
+  color: #5a4210;
+}
+.tile[data-tone="3"] {
+  background: #e1e5ea;
+  color: #3f4c5a;
+}
+.tile[data-tone="4"] {
+  background: #f6dccf;
+  color: #7a3219;
+}
+
+.tileAmount {
+  font-size: 26px;
+}
+
+/* ---------- Search and filters ---------- */
+
+.search {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 64px;
-  padding: 10px 14px;
+}
+
+.search > svg {
+  position: absolute;
+  left: 14px;
+  color: var(--ink2);
+  pointer-events: none;
+}
+
+.search input {
+  width: 100%;
+  padding-left: 40px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.chipSelect {
+  position: relative;
+  cursor: pointer;
+}
+
+.chipSelect select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.chipSelect:has(select:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.none {
+  align-items: flex-start;
+  gap: 6px;
+  padding: 18px;
+}
+
+/* ---------- Phone cards ---------- */
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.costCard {
+  padding: 12px 14px;
+  gap: 10px;
   text-decoration: none;
   color: inherit;
 }
 
-.desc {
+.dateBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 34px;
+  flex: none;
+  line-height: 1;
+}
+
+.dateBlock > span:first-child {
+  font-weight: 700;
+}
+
+.dateBlock > span:last-child {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.cardTitle {
+  font-size: 15.5px;
+  line-height: 1.2;
+}
+
+.cardAmount {
+  font-size: 18px;
+}
+
+.cardFoot {
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line2);
+}
+
+.each {
+  min-width: 74px;
+  text-align: right;
+}
+
+.dayGroup h2 {
+  margin: 0;
+  padding: 14px 0 8px;
+}
+
+.compact {
+  padding: 0 12px;
+}
+
+.compact li + li {
+  border-top: 1px solid var(--line);
+}
+
+.compactRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.ellipsis {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* ---------- Laptop table ---------- */
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  min-width: 820px;
+}
+
+.rowLink {
+  font-weight: 700;
+  color: inherit;
+  text-decoration: none;
+}
+
+.rowLink:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Add cost ---------- */
+
+.fab {
+  position: fixed;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  z-index: 5;
 }
 
 .toast {
   position: fixed;
   left: 16px;
   right: 16px;
-  bottom: calc(96px + env(safe-area-inset-bottom));
+  bottom: calc(166px + env(safe-area-inset-bottom));
   z-index: 8;
   max-width: 420px;
   margin: 0 auto;
 }
 
 @media (min-width: 768px) {
+  .phoneOnly {
+    display: none !important;
+  }
+  .view {
+    gap: 14px;
+  }
+  .summary {
+    padding: 18px;
+  }
+  .total {
+    font-size: 36px;
+    font-weight: 400;
+  }
+  .bar {
+    height: 14px;
+  }
+  .sharesRow {
+    display: none;
+  }
+  .tiles {
+    display: flex;
+    flex: 2 1 520px;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .tile {
+    flex: 1 1 140px;
+  }
+  .toolbar {
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .fab {
+    display: none;
+  }
   .toast {
     bottom: 24px;
   }
