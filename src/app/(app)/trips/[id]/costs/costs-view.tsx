@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/icon";
-import { Avatar, AvatarStack, Button, ButtonLink, Stamp, type Person } from "@/components/ui";
+import { OnlineButtonLink, OnlineLink } from "@/components/offline";
+import { Avatar, AvatarStack, Button, Stamp, type Person } from "@/components/ui";
 import { costCategories, type CostCategory } from "@/lib/categories";
 import {
   categoryLabel,
@@ -219,14 +220,14 @@ export function CostsView({
               options={Object.entries(sorts)}
               plain
             />
-            <ButtonLink
+            <OnlineButtonLink
               href={`/trips/${tripId}/costs/new`}
               icon="plus"
               small
               className={s.laptopOnly}
             >
               Add cost
-            </ButtonLink>
+            </OnlineButtonLink>
           </div>
 
           <p className="sr-only" role="status">
@@ -431,10 +432,10 @@ export function CostsView({
         {aside && <aside className={`${s.laptopOnly} ${s.aside}`}>{aside}</aside>}
       </div>
 
-      <Link href={`/trips/${tripId}/costs/new`} className={`fab ${s.fab}`}>
+      <OnlineLink href={`/trips/${tripId}/costs/new`} className={`fab ${s.fab}`}>
         <Icon name="plus" />
         Add cost
-      </Link>
+      </OnlineLink>
     </div>
   );
 }

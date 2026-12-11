@@ -77,3 +77,19 @@ dialog.dialog::backdrop {
     padding: 24px 32px 48px;
   }
 }
+
+/* Offline (F30, S-Costs "Offline · read only"): actions that need a connection. */
+.fab[aria-disabled="true"],
+.btn[data-offline] {
+  background: #e6ded0;
+  color: #7c7265;
+  border-color: transparent;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.fab2[data-offline],
+.iconbtn[data-offline],
+.ynav[data-offline] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

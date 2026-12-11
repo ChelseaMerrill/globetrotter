@@ -496,6 +496,17 @@
   align-self: flex-start;
 }
 
+/* Offline (S-Itinerary "Offline · read only"). */
+.offlineNote {
+  margin: 14px 0 0;
+  padding: 12px;
+}
+
+.extLink[data-offline] {
+  color: var(--ink2);
+  cursor: not-allowed;
+}
+
 /* ---------- Laptop ---------- */
 
 @media (min-width: 768px) {

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { startTransition, useActionState, useRef, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/icon";
+import { NEEDS_CONNECTION, OnlineLink, useOnline } from "@/components/offline";
 import { ConfirmDialog } from "@/components/overlays";
 import { Alert, IconButton, IdeaStatusPill, Stamp } from "@/components/ui";
 import {
@@ -12,6 +13,7 @@ import {
   type DetailState,
 } from "@/app/trips/item-detail-actions";
 import { whenText, type CalendarItem, type ItemAttachment } from "@/lib/itinerary";
+import { attachmentHref } from "@/lib/files";
 import { attachmentInfo, checkAttachment, navigateUrl } from "@/lib/items";
 import { formatMoney } from "@/lib/money/format";
 import { shrinkImage } from "@/lib/shrink-image";
@@ -30,6 +32,9 @@ export function ItemDetail({
   onClose: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
+  // Offline it's read-only (F30): tickets and confirmation numbers still open.
+  const online = useOnline();
+  const offline = online ? {} : { disabled: true, "data-offline": "" };
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const files = item.attachments ?? [];
@@ -54,8 +59,18 @@ export function ItemDetail({
     <div className={s.detail}>
       <div className="row">
         <span className="sp" />
-        <IconButton icon="edit" label="Edit" onClick={onEdit} />
-        <IconButton icon="trash" label="Delete item" onClick={() => setConfirming(true)} />
+        <IconButton
+          icon="edit"
+          label={online ? "Edit" : `Edit · ${NEEDS_CONNECTION}`}
+          onClick={onEdit}
+          {...offline}
+        />
+        <IconButton
+          icon="trash"
+          label={online ? "Delete item" : `Delete item · ${NEEDS_CONNECTION}`}
+          onClick={() => setConfirming(true)}
+          {...offline}
+        />
         <IconButton icon="close" label="Close" onClick={onClose} />
       </div>
       <div className="row" style={{ gap: 8, marginTop: -4 }}>
@@ -99,7 +114,7 @@ export function ItemDetail({
       )}
 
       <Row icon="paperclip" label="Attachments">
-        <Attachments tripId={tripId} itemId={item.id} files={files} />
+        <Attachments tripId={tripId} itemId={item.id} files={files} online={online} />
       </Row>
 
       <Row icon="wallet" label={costs.length > 1 ? "Linked costs" : "Linked cost"}>
@@ -116,10 +131,13 @@ export function ItemDetail({
         ) : (
           <span className="small muted">None yet.</span>
         )}
-        <Link href={`/trips/${tripId}/costs/new?item=${item.id}`} className={`row ${s.extLink}`}>
+        <OnlineLink
+          href={`/trips/${tripId}/costs/new?item=${item.id}`}
+          className={`row ${s.extLink}`}
+        >
           <Icon name="plus" size="s" />
           Add a cost for this
-        </Link>
+        </OnlineLink>
       </Row>
 
       {item.ideaId && item.ideaName && (
@@ -136,21 +154,40 @@ export function ItemDetail({
         </Row>
       )}
 
+      {!online && (
+        <p className={`card small ${s.offlineNote}`}>
+          <strong>Navigate</strong> needs a connection. Your tickets and confirmation numbers still
+          open.
+        </p>
+      )}
       <div className="row" style={{ gap: 10, marginTop: 14 }}>
-        <a
-          className="btn pri"
+        {online ? (
+          <a
+            className="btn pri"
+            style={{ flex: 1 }}
+            href={navigateUrl({ lat: item.lat, lng: item.lng, query: item.where ?? item.title })}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Navigate to ${item.title} in Google Maps`}
+          >
+            <Icon name="navigate" size="s" />
+            Navigate
+          </a>
+        ) : (
+          <button type="button" className="btn dis" style={{ flex: 1 }} disabled>
+            <Icon name="navigate" size="s" />
+            Navigate · offline
+          </button>
+        )}
+        <button
+          type="button"
+          className={online ? "btn sec" : "btn dis"}
           style={{ flex: 1 }}
-          href={navigateUrl({ lat: item.lat, lng: item.lng, query: item.where ?? item.title })}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Navigate to ${item.title} in Google Maps`}
+          onClick={onEdit}
+          disabled={!online}
         >
-          <Icon name="navigate" size="s" />
-          Navigate
-        </a>
-        <button type="button" className="btn sec" style={{ flex: 1 }} onClick={onEdit}>
-          <Icon name="edit" size="s" />
-          Edit
+          <Icon name={online ? "edit" : "lock"} size="s" />
+          {online ? "Edit" : "Edit · offline"}
         </button>
       </div>
 
@@ -217,16 +254,18 @@ function Confirmation({ value }: { value: string }) {
 }
 
 const fileHref = (f: ItemAttachment, download = false) =>
-  `${f.url}?name=${encodeURIComponent(f.fileName)}${download ? "&download=1" : ""}`;
+  attachmentHref(f.url, f.fileName, download);
 
 function Attachments({
   tripId,
   itemId,
   files,
+  online,
 }: {
   tripId: string;
   itemId: string;
   files: ItemAttachment[];
+  online: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [state, upload, uploading] = useActionState(
@@ -288,8 +327,10 @@ function Attachments({
             </a>
             <IconButton
               icon="close"
-              label={`Remove ${f.fileName}`}
+              label={`Remove ${f.fileName}${online ? "" : ` · ${NEEDS_CONNECTION}`}`}
               onClick={() => setRemoving(f)}
+              disabled={!online}
+              data-offline={online ? undefined : ""}
             />
           </li>
         ))}
@@ -297,8 +338,8 @@ function Attachments({
       <div className="row" style={{ gap: 8 }}>
         <button
           type="button"
-          className={`btn sec sm ${s.attach}`}
-          disabled={uploading}
+          className={`btn ${online ? "sec" : "dis"} sm ${s.attach}`}
+          disabled={uploading || !online}
           onClick={() => input.current?.click()}
         >
           <Icon name="plus" size="s" />

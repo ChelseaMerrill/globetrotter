@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useId, useState } from "react";
 import { Icon } from "@/components/icon";
+import { SaveButton } from "@/components/offline";
 import { ConfirmDialog, Segmented } from "@/components/overlays";
 import { Alert, Avatar, Button, PersonChip, TextInput } from "@/components/ui";
 import { deleteCost, saveCost, type CostState } from "@/app/trips/cost-actions";
@@ -533,9 +534,7 @@ export function CostForm({
       </div>
 
       <div className={styles.footer}>
-        <Button type="submit" block disabled={pending}>
-          {pending ? "Saving…" : "Save cost"}
-        </Button>
+        <SaveButton pending={pending}>{pending ? "Saving…" : "Save cost"}</SaveButton>
       </div>
     </form>
   );

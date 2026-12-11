@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/icon";
+import { SaveButton } from "@/components/offline";
 import { Segmented, Sheet } from "@/components/overlays";
 import { Alert, Button, IconButton, Stamp, TextInput } from "@/components/ui";
 import { saveItem, type ItemState } from "@/app/trips/item-actions";
@@ -438,9 +439,9 @@ function ItemForm({
         <FieldError id="item-notes" message={errors.notes} />
       </div>
 
-      <Button type="submit" block disabled={pending}>
+      <SaveButton pending={pending}>
         {pending ? "Saving…" : item ? "Save changes" : "Add to itinerary"}
-      </Button>
+      </SaveButton>
     </form>
   );
 }

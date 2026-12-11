@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Icon } from "@/components/icon";
+import { OnlineLink } from "@/components/offline";
 import { AvatarStack, CoverWash, TripStatusPill } from "@/components/ui";
 import { getTrip } from "@/data/trips";
 import { formatTripDates, formatTripDatesLong } from "@/lib/dates";
@@ -81,14 +82,18 @@ export async function TripHeader({ params }: { params: LayoutProps<"/trips/[id]"
           <span className={`small ${styles.names}`}>
             {trip.travelers.map((t) => t.name).join(", ")}
           </span>
-          <Link className="btn sec sm" href={settings}>
+          <OnlineLink className="btn sec sm" href={settings}>
             <Icon name="settings" />
             Trip settings
-          </Link>
+          </OnlineLink>
         </span>
-        <Link className={`iconbtn ${styles.phoneOnly}`} href={settings} aria-label="Trip settings">
+        <OnlineLink
+          className={`iconbtn ${styles.phoneOnly}`}
+          href={settings}
+          aria-label="Trip settings"
+        >
           <Icon name="settings" />
-        </Link>
+        </OnlineLink>
       </div>
     </header>
   );

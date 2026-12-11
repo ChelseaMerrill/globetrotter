@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Icon } from "@/components/icon";
-import { ButtonLink, Skeleton } from "@/components/ui";
+import { OnlineButtonLink, OnlineLink } from "@/components/offline";
+import { Skeleton } from "@/components/ui";
 import { getYear } from "@/data/home";
 import { formatMoney } from "@/lib/money/format";
 import { parseYear } from "@/lib/years";
@@ -31,9 +31,9 @@ async function YearContent({ params }: { params: PageProps<"/year/[year]">["para
         {summary.trips > 0 && <span className="small muted num">{header.join(" · ")}</span>}
         <span className="sp" />
         {summary.trips > 0 && (
-          <ButtonLink href={newTrip} icon="plus" className={home.newTrip}>
+          <OnlineButtonLink href={newTrip} icon="plus" className={home.newTrip}>
             New trip in {year}
-          </ButtonLink>
+          </OnlineButtonLink>
         )}
       </div>
 
@@ -46,9 +46,9 @@ async function YearContent({ params }: { params: PageProps<"/year/[year]">["para
           <p className="muted" style={{ margin: 0, maxWidth: 290 }}>
             A blank page. Start a trip with dates, or file a someday idea here.
           </p>
-          <ButtonLink href={newTrip} icon="plus" style={{ marginTop: 6 }}>
+          <OnlineButtonLink href={newTrip} icon="plus" style={{ marginTop: 6 }}>
             New trip in {year}
-          </ButtonLink>
+          </OnlineButtonLink>
         </div>
       ) : (
         <>
@@ -76,10 +76,10 @@ async function YearContent({ params }: { params: PageProps<"/year/[year]">["para
               </div>
             </section>
           )}
-          <Link href={newTrip} className={`fab nobar ${home.fab}`}>
+          <OnlineLink href={newTrip} className={`fab nobar ${home.fab}`}>
             <Icon name="plus" />
             New trip in {year}
-          </Link>
+          </OnlineLink>
         </>
       )}
     </>

@@ -46,6 +46,7 @@ export function Button({
   );
 }
 
+/** A link styled as a button. `disabled` shows it greyed out and not followable (e.g. offline). */
 export function ButtonLink({
   variant,
   small,
@@ -53,8 +54,22 @@ export function ButtonLink({
   icon,
   className,
   children,
+  disabled,
   ...rest
-}: ButtonLook & ComponentProps<typeof Link>) {
+}: ButtonLook & ComponentProps<typeof Link> & { disabled?: boolean }) {
+  if (disabled) {
+    return (
+      <span
+        className={cx(buttonClass({ variant, small, block }, true), className)}
+        aria-disabled="true"
+        role="link"
+        style={rest.style}
+      >
+        {icon && <Icon name={icon} size={small ? "s" : "m"} />}
+        {children}
+      </span>
+    );
+  }
   return (
     <Link className={cx(buttonClass({ variant, small, block }), className)} {...rest}>
       {icon && <Icon name={icon} size={small ? "s" : "m"} />}

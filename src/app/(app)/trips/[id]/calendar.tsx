@@ -12,6 +12,7 @@ import {
   type MouseEvent,
 } from "react";
 import { Icon } from "@/components/icon";
+import { NEEDS_CONNECTION, useOnline } from "@/components/offline";
 import { Segmented } from "@/components/overlays";
 import { Button, IconButton, IdeaStatusPill } from "@/components/ui";
 import { placeCategories } from "@/lib/categories";
@@ -98,6 +99,11 @@ export function Calendar({
 }) {
   const [selected, setSelected] = useState(initial);
   const [target, setTarget] = useState<Open | null>(null);
+  // Offline the itinerary is read-only (F30): details open, adding and editing don't.
+  const online = useOnline();
+  const open = useCallback((t: Open) => {
+    if (t.kind === "detail" || navigator.onLine) setTarget(t);
+  }, []);
   const close = useCallback(() => setTarget(null), []);
   const showDetail = useCallback((id: string) => setTarget({ kind: "detail", id }), []);
   const showEdit = useCallback((id: string) => setTarget({ kind: "edit", id }), []);
@@ -134,7 +140,7 @@ export function Calendar({
       onSaved={showDetail}
     />
   );
-  const addOn = (date: string) => setTarget({ kind: "add", date, zone: zoneOf(date) });
+  const addOn = (date: string) => open({ kind: "add", date, zone: zoneOf(date) });
 
   if (!items.length) {
     return (
@@ -151,15 +157,20 @@ export function Calendar({
           </p>
           {ideas.length > 0 ? (
             <>
-              <Button style={{ marginTop: 6 }} onClick={() => addOn(selected)}>
+              <Button style={{ marginTop: 6 }} disabled={!online} onClick={() => addOn(selected)}>
                 Schedule an idea
               </Button>
-              <Button variant="ghost" onClick={() => addOn(selected)}>
+              <Button variant="ghost" disabled={!online} onClick={() => addOn(selected)}>
                 Or add an item
               </Button>
             </>
           ) : (
-            <Button style={{ marginTop: 6 }} icon="plus" onClick={() => addOn(selected)}>
+            <Button
+              style={{ marginTop: 6 }}
+              icon="plus"
+              disabled={!online}
+              onClick={() => addOn(selected)}
+            >
               Add an item
             </Button>
           )}
@@ -170,7 +181,7 @@ export function Calendar({
   }
 
   return (
-    <OpenSheet.Provider value={setTarget}>
+    <OpenSheet.Provider value={open}>
       <PhoneDay
         items={items}
         dates={dates}
@@ -229,6 +240,7 @@ function PhoneDay({
   const [from, to] = dayHours(segments);
 
   const open = useContext(OpenSheet);
+  const online = useOnline();
   const touch = useRef<{ x: number; y: number } | null>(null);
   const stripRef = useRef<HTMLDivElement>(null);
 
@@ -360,7 +372,9 @@ function PhoneDay({
       <button
         type="button"
         className={`fab2 ${s.fab}`}
-        aria-label="Add itinerary item"
+        aria-label={online ? "Add itinerary item" : `Add itinerary item · ${NEEDS_CONNECTION}`}
+        disabled={!online}
+        data-offline={online ? undefined : ""}
         onClick={() => open({ kind: "add", date: selected, zone })}
       >
         <Icon name="plus" size="l" />
@@ -393,6 +407,7 @@ function LaptopBoard({
   zoneOf: (d: string) => string;
 }) {
   const open = useContext(OpenSheet);
+  const online = useOnline();
   const shown = mode === "day" ? [selected] : mode === "week" ? weekOf(dates, selected) : dates;
   const columns = shown.map((d) => segmentsOn(items, d));
   const zones = shown.map(zoneOf);
@@ -449,6 +464,7 @@ function LaptopBoard({
         <Button
           small
           icon="plus"
+          disabled={!online}
           onClick={() => {
             const date = shown.includes(selected) ? selected : first;
             open({ kind: "add", date, zone: zoneOf(date) });
