@@ -135,16 +135,15 @@
   white-space: nowrap;
 }
 
-.banner strong,
-.banner .soft {
-  flex-shrink: 1;
+.banner strong {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  flex: 0 1 auto;
 }
 
-.banner strong {
-  flex: 0 1 auto;
+.banner .soft {
+  flex: 1 0 auto;
 }
 
 .ink {
