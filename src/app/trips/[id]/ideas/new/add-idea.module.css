@@ -1,0 +1,150 @@
+/* Add idea (P-AddIdea). */
+
+.screen {
+  min-height: 100dvh;
+  max-width: 640px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 6px 16px 24px;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 4px 0 12px;
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 16px;
+  color: inherit;
+  outline: none;
+}
+
+.search:has(input:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.hit {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.hit:hover,
+.hit[aria-busy="true"] {
+  background: #f3eadb;
+}
+
+.hit strong {
+  font-size: 15px;
+}
+
+.fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.change {
+  align-self: flex-start;
+}
+
+.place {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.photo {
+  width: 92px;
+  height: 92px;
+  flex: none;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.noPhoto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hours {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.pick {
+  position: relative;
+  cursor: pointer;
+}
+
+.pick select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.pick:has(select:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.notes {
+  font-family: var(--font-caveat), "Segoe Print", cursive;
+  font-weight: 600;
+  width: 100%;
+  min-height: 84px;
+  font-size: 21px;
+  line-height: 28px;
+  resize: vertical;
+  color: inherit;
+}
+
+.footer {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+  background: #fffcf5;
+  border-top: 1px solid var(--line);
+}
+
+.site {
+  color: var(--terra-d);
+}
