@@ -1,6 +1,7 @@
 import "server-only";
 import { and, asc, count, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { failIfAsked } from "@/data/faults";
 import { requireOwner } from "@/lib/auth-guard";
 import type { PlaceCategory } from "@/lib/categories";
 import { fileUrl } from "@/lib/files";
@@ -24,6 +25,7 @@ function groupBy<T, K>(rows: T[], key: (r: T) => K) {
  */
 export async function getItinerary(tripId: string) {
   await requireOwner();
+  await failIfAsked("itinerary");
   const i = schema.itineraryItem;
   const [rows, ideas] = await Promise.all([
     db()

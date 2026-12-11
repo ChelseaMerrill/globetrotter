@@ -145,6 +145,9 @@ export function Calendar({
   if (!items.length) {
     return (
       <>
+        <div className={s.phone}>
+          <DayStrip dates={dates} today={today} selected={selected} onSelect={choose} />
+        </div>
         <div className={s.empty}>
           <div className={s.badge}>
             <Icon name="calendar" size="xl" />
@@ -242,44 +245,10 @@ function PhoneDay({
   const open = useContext(OpenSheet);
   const online = useOnline();
   const touch = useRef<{ x: number; y: number } | null>(null);
-  const stripRef = useRef<HTMLDivElement>(null);
-
-  // Keep the chosen day in view in the strip.
-  useEffect(() => {
-    stripRef.current
-      ?.querySelector<HTMLElement>("[aria-pressed=true]")
-      ?.scrollIntoView({ block: "nearest", inline: "center" });
-  }, [selected]);
 
   return (
     <section className={s.phone} aria-label="Day view">
-      <div
-        ref={stripRef}
-        className={dates.length > 14 ? s.grid : s.strip}
-        role="group"
-        aria-label="Trip days"
-      >
-        {dates.map((d) => {
-          const on = d === selected;
-          const label = `${shortDay.format(utc(d))}${d === today ? ", today" : ""}`;
-          return (
-            <button
-              key={d}
-              type="button"
-              className={s.dayBtn}
-              aria-pressed={on}
-              aria-label={label}
-              aria-current={d === today ? "date" : undefined}
-              onClick={() => onSelect(d)}
-            >
-              {dates.length <= 14 && <span className={s.dow}>{weekday.format(utc(d))}</span>}
-              <span className="num">{utc(d).getUTCDate()}</span>
-              {dates.length <= 14 &&
-                (d === today ? <span className={s.dot} /> : <span style={{ height: 5 }} />)}
-            </button>
-          );
-        })}
-      </div>
+      <DayStrip dates={dates} today={today} selected={selected} onSelect={onSelect} />
 
       <div className={s.dayHead}>
         <div className="col sp" style={{ gap: 2 }}>
@@ -380,6 +349,49 @@ function PhoneDay({
         <Icon name="plus" size="l" />
       </button>
     </section>
+  );
+}
+
+/** The trip's days to pick from: a strip, or past 14 days a compact grid (S-Long). */
+function DayStrip({
+  dates,
+  today,
+  selected,
+  onSelect,
+}: {
+  dates: string[];
+  today: string;
+  selected: string;
+  onSelect: (d: string) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const compact = dates.length > 14;
+
+  // Keep the chosen day in view in the strip.
+  useEffect(() => {
+    ref.current
+      ?.querySelector<HTMLElement>("[aria-pressed=true]")
+      ?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [selected]);
+
+  return (
+    <div ref={ref} className={compact ? s.grid : s.strip} role="group" aria-label="Trip days">
+      {dates.map((d) => (
+        <button
+          key={d}
+          type="button"
+          className={s.dayBtn}
+          aria-pressed={d === selected}
+          aria-label={`${shortDay.format(utc(d))}${d === today ? ", today" : ""}`}
+          aria-current={d === today ? "date" : undefined}
+          onClick={() => onSelect(d)}
+        >
+          {!compact && <span className={s.dow}>{weekday.format(utc(d))}</span>}
+          <span className="num">{utc(d).getUTCDate()}</span>
+          {!compact && (d === today ? <span className={s.dot} /> : <span style={{ height: 5 }} />)}
+        </button>
+      ))}
+    </div>
   );
 }
 
