@@ -1,0 +1,274 @@
+/* Trip map (P-Map, L-Map, S-Map). */
+
+.layout {
+  display: flex;
+  gap: 20px;
+  align-items: stretch;
+}
+
+.wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: calc(100dvh - 350px);
+  min-height: 440px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #e9e4d6;
+}
+
+.google {
+  width: 100%;
+  height: 100%;
+}
+
+/* Sketch map: paper with a faint grid. */
+.sketch {
+  position: absolute;
+  inset: 0;
+  background-color: #ebe5d5;
+  background-image:
+    linear-gradient(rgba(120, 100, 70, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120, 100, 70, 0.08) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.sketchNote {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+}
+
+/* The pin's tip sits on the point. */
+.pinButton {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 0 0 4px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  border-radius: 50%;
+}
+
+.pinButton:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.pin {
+  position: relative;
+  box-shadow: 0 2px 5px rgba(30, 20, 10, 0.25);
+}
+
+.pin:global(.p-other) {
+  background: var(--other, #7a6f63);
+  color: var(--other, #7a6f63);
+}
+
+.meDot {
+  transform: translate(-50%, -50%);
+  z-index: 1;
+  box-shadow: 0 0 0 8px rgba(47, 123, 216, 0.18);
+}
+
+.meDotMarker {
+  position: relative;
+  display: block;
+  box-shadow: 0 0 0 8px rgba(47, 123, 216, 0.18);
+}
+
+.chips {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 64px;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  z-index: 4;
+}
+
+.chips > * {
+  flex: none;
+  box-shadow: 0 2px 6px rgba(30, 20, 10, 0.12);
+}
+
+.controls {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 4;
+}
+
+.controls > * {
+  box-shadow: 0 2px 6px rgba(30, 20, 10, 0.12);
+}
+
+.legend {
+  padding: 14px;
+  position: absolute;
+  top: 12px;
+  right: 64px;
+  width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 5;
+}
+
+.legend :global(.pin),
+.listRow :global(.pin) {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  margin: 2px 4px 2px 2px;
+}
+
+.legend :global(.pin .ic),
+.listRow :global(.pin .ic) {
+  width: 12px;
+  height: 12px;
+}
+
+.legendList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bottom {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 4;
+}
+
+.sheet {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 440px;
+  box-shadow: 0 8px 24px rgba(30, 20, 10, 0.18);
+}
+
+.thumb {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.thumb[data-fallback] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.empty {
+  align-items: center;
+  text-align: center;
+  margin: 0 auto;
+}
+
+.emptyIcon {
+  color: var(--ink2);
+}
+
+.aside {
+  padding: 16px 14px;
+  width: 300px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: calc(100dvh - 350px);
+  min-height: 440px;
+  overflow-y: auto;
+}
+
+.listRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+.listRow:hover,
+.listRow[aria-pressed="true"] {
+  background: rgba(120, 100, 70, 0.08);
+}
+
+.offlineRow {
+  padding: 10px 14px;
+  gap: 10px;
+  text-decoration: none;
+  color: inherit;
+}
+
+@media (max-width: 1023.98px) {
+  .aside {
+    display: none;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .wrap {
+    height: calc(100dvh - 250px);
+    min-height: 420px;
+  }
+}
+
+.bubble {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 44px;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: 22px;
+  border: 3px solid #fff;
+  background: var(--ink);
+  color: var(--paper);
+  font:
+    700 15px var(--font-inter),
+    Inter,
+    sans-serif;
+  box-shadow: 0 3px 8px rgba(30, 20, 10, 0.3);
+  cursor: pointer;
+  z-index: 2;
+}
+
+.bubble:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.wholeTrip {
+  position: absolute;
+  left: 12px;
+  top: 60px;
+  z-index: 4;
+  box-shadow: 0 2px 6px rgba(30, 20, 10, 0.12);
+}
