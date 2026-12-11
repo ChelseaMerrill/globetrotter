@@ -47,3 +47,21 @@ export async function uploadReceipt(tripId: string, file: File): Promise<string>
   });
   return blob.pathname;
 }
+
+/** Stores a photo to be scanned; the file name is kept (sanitized) in the path. */
+export async function uploadScan(tripId: string, file: File): Promise<string> {
+  const ext = IMAGE_TYPES[file.type as keyof typeof IMAGE_TYPES];
+  const base =
+    file.name
+      .replace(/\.[^.]*$/, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 40) || "receipt";
+  const blob = await put(`trips/${tripId}/receipts/scan-${base}.${ext}`, file, {
+    access: "private",
+    contentType: file.type,
+    addRandomSuffix: true,
+  });
+  return blob.pathname;
+}

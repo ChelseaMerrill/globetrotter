@@ -35,5 +35,7 @@ export default defineConfig({
     command: "npm run dev",
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,
+    // Receipt scans use a canned reading in tests (see src/data/receipt-reader.ts).
+    env: { RECEIPT_READER: "fake" },
   },
 });

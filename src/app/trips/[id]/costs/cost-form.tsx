@@ -17,6 +17,15 @@ import styles from "./cost-form.module.css";
 
 export type FormTraveler = { id: string; name: string; isMe: boolean; colorIndex: number };
 export type FormItem = { id: string; title: string; startDate: string };
+/** A reviewed receipt scan (F24) starting a new cost. */
+export type FormScan = {
+  draftId: string;
+  description: string;
+  currency: string;
+  amount: number;
+  date: string | null;
+  receiptUrl: string;
+};
 export type FormCost = {
   id: string;
   description: string;
@@ -58,6 +67,7 @@ export function CostForm({
   defaultDate,
   defaultItemId,
   cost,
+  scan = null,
 }: {
   tripId: string;
   travelers: FormTraveler[];
@@ -67,6 +77,7 @@ export function CostForm({
   defaultDate: string;
   defaultItemId: string | null;
   cost: FormCost | null;
+  scan?: FormScan | null;
 }) {
   const [state, action, pending] = useActionState(
     saveCost.bind(null, tripId, cost?.id ?? null),
@@ -78,10 +89,12 @@ export function CostForm({
   const fid = (k: string) => `${uid}${k}`;
   const me = travelers.find((t) => t.isMe) ?? travelers[0];
 
-  const [description, setDescription] = useState(cost?.description ?? "");
-  const [currency, setCurrency] = useState(cost?.currency ?? defaultCurrency);
-  const [amount, setAmount] = useState(cost ? toText(cost.amountOrig, cost.currency) : "");
-  const [date, setDate] = useState(cost?.date ?? defaultDate);
+  const [description, setDescription] = useState(cost?.description ?? scan?.description ?? "");
+  const [currency, setCurrency] = useState(cost?.currency ?? scan?.currency ?? defaultCurrency);
+  const [amount, setAmount] = useState(
+    cost ? toText(cost.amountOrig, cost.currency) : scan ? toText(scan.amount, scan.currency) : "",
+  );
+  const [date, setDate] = useState(cost?.date ?? scan?.date ?? defaultDate);
   const [category, setCategory] = useState<CostCategory | null>(cost?.category ?? null);
   const [paidBy, setPaidBy] = useState(cost?.paidBy ?? me.id);
   const [forIds, setForIds] = useState<string[]>(
@@ -173,7 +186,8 @@ export function CostForm({
 
   const toggleFor = (id: string) =>
     setForIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
-  const savedReceipt = cost?.receiptUrl && !removeReceipt && !receipt ? cost.receiptUrl : null;
+  const keptReceipt = cost?.receiptUrl ?? scan?.receiptUrl ?? null;
+  const savedReceipt = keptReceipt && !removeReceipt && !receipt ? keptReceipt : null;
   const symbol = currencyInfo(currency as CurrencyCode)?.symbol ?? currency;
 
   return (
@@ -203,6 +217,13 @@ export function CostForm({
 
       <div className={styles.body}>
         {errors.form && <Alert title={errors.form} />}
+        {!cost && !scan && (
+          <a href={`/trips/${tripId}/costs/scan`} className={`card row ${styles.scanInstead}`}>
+            <Icon name="camera" />
+            <strong className="sp">Scan a receipt instead</strong>
+            <Icon name="navigate" size="s" />
+          </a>
+        )}
 
         <div className="field">
           <label htmlFor={fid("cost-description")}>Description</label>
@@ -473,7 +494,9 @@ export function CostForm({
             <div className={`card row ${styles.receipt}`}>
               {/* eslint-disable-next-line @next/next/no-img-element -- local preview or private file */}
               <img src={receipt?.url ?? savedReceipt!} alt="Receipt" />
-              <span className="sp small">{receipt ? "New photo" : "Saved photo"}</span>
+              <span className="sp small">
+                {receipt ? "New photo" : scan && !cost ? "Scanned receipt" : "Saved photo"}
+              </span>
               <button
                 type="button"
                 className="btn ghost sm"
@@ -501,6 +524,7 @@ export function CostForm({
             </label>
           )}
           <input type="hidden" name="removeReceipt" value={removeReceipt ? "1" : "0"} />
+          {scan && <input type="hidden" name="draftId" value={scan.draftId} />}
           <FieldError id={fid("cost-receipt")} message={receiptError ?? errors.receipt} />
         </div>
 
