@@ -406,7 +406,7 @@ function PaymentForm({
             }}
             title={`Delete ${name(editing.from)}’s payment?`}
             consequence={`${money(editing.amount)} to ${name(editing.to)} on ${longDate.format(utc(editing.date))}. Balances change as if it never happened.`}
-            confirmLabel="Delete"
+            confirmLabel="Delete payment"
             cancelLabel="Keep it"
           />
         </>

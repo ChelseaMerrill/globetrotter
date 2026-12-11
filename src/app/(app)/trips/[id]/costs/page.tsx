@@ -28,7 +28,7 @@ export default function CostsPage({ params, searchParams }: PageProps<"/trips/[i
 
 const messages = {
   added: "Cost saved",
-  updated: "Changes saved",
+  updated: "Cost saved",
   deleted: "Cost deleted",
 } as const;
 

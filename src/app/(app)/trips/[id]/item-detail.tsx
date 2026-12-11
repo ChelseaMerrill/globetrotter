@@ -195,13 +195,13 @@ export function ItemDetail({
         open={confirming}
         onClose={() => setConfirming(false)}
         onConfirm={remove}
-        title={`Delete ${item.title}?`}
+        title={`Delete “${item.title}”?`}
         consequence={
           extras.length
             ? `Its ${extras.join(" and ")} go too. Linked costs stay, just unlinked.`
             : "Linked costs stay, just unlinked."
         }
-        confirmLabel={deleting ? "Deleting…" : "Delete"}
+        confirmLabel={deleting ? "Deleting…" : "Delete item"}
         cancelLabel="Keep it"
       />
     </div>
@@ -373,9 +373,9 @@ function Attachments({
           const result = await removeAttachment(tripId, f.id);
           setRemoveError(result.error ?? null);
         }}
-        title={`Remove ${removing?.fileName ?? "file"}?`}
+        title={`Remove “${removing?.fileName ?? "file"}”?`}
         consequence="The file is deleted from the trip."
-        confirmLabel="Remove"
+        confirmLabel="Remove file"
         cancelLabel="Keep it"
       />
     </>

@@ -558,9 +558,9 @@ export function CostForm({
                 const r = await deleteCost(tripId, cost.id);
                 if (r?.error) setDeleteError(r.error);
               }}
-              title={`Delete ${cost.description}?`}
+              title={`Delete “${cost.description}”?`}
               consequence="Everyone’s balance changes as if it never happened."
-              confirmLabel="Delete"
+              confirmLabel="Delete cost"
               cancelLabel="Keep it"
             />
           </>

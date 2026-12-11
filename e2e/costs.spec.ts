@@ -138,7 +138,7 @@ test("add a foreign cost split equally, linked to an item; then edit to exact", 
   await exact.getByLabel("Priya").fill("60");
   await expect(page.getByText("All assigned")).toBeVisible();
   await page.getByRole("button", { name: "Save cost" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Changes saved" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Cost saved" })).toBeVisible();
   parts = await shares(cost.id);
   expect(parts.map((p) => p.amount_orig)).toEqual([10000, 10000, 6000]);
 });
@@ -190,7 +190,7 @@ test("shares, a receipt photo, and delete", async ({ page }) => {
   await costRows(page).getByRole("link").first().click();
   await expect(page.getByText("Saved photo")).toBeVisible();
   await page.getByRole("button", { name: "Delete cost" }).click();
-  const confirm = page.getByRole("dialog", { name: "Delete Groceries?" });
+  const confirm = page.getByRole("dialog", { name: "Delete “Groceries”?" });
   await expect(confirm).toContainText("balance changes");
   await confirm.getByRole("button", { name: "Delete" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Cost deleted" })).toBeVisible();

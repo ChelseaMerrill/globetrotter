@@ -254,7 +254,8 @@ test("installable, and the saved copy is the owner's alone", async ({ page, cont
   await page.goto("/");
   await expect(page).toHaveURL(/\/sign-in/);
   await expect.poll(() => page.evaluate(() => caches.keys())).not.toContain("gt-pages-v1");
-  expect(await page.evaluate(() => caches.keys())).not.toContain("gt-files-v1");
+  // The two caches are deleted one after the other, so wait for both.
+  await expect.poll(() => page.evaluate(() => caches.keys())).not.toContain("gt-files-v1");
 
   await context.setOffline(true);
   await page.goto(`/trips/${tripId}`).catch(() => {});
