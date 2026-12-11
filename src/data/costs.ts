@@ -4,6 +4,7 @@ import { db, schema } from "@/db";
 import { getHomeCurrency } from "@/data/settings";
 import { requireOwner } from "@/lib/auth-guard";
 import type { CostCategory } from "@/lib/categories";
+import type { TableCost } from "@/lib/cost-table";
 import type { SplitMethod } from "@/lib/costs";
 import { fileUrl } from "@/lib/files";
 import { isTripId } from "./trips";
@@ -90,22 +91,40 @@ export async function getCostForm(tripId: string, costId?: string) {
   };
 }
 
-/** The trip's costs, newest date first (the full table arrives with #20). */
-export async function listCosts(tripId: string) {
+/** The trip's costs, newest first, each with everyone's part in home currency. */
+export async function listCosts(tripId: string): Promise<TableCost[]> {
   await requireOwner();
-  return db()
-    .select({
-      id: schema.cost.id,
-      description: schema.cost.description,
-      date: schema.cost.date,
-      category: schema.cost.category,
-      amountHome: schema.cost.amountHome,
-      homeCurrency: schema.cost.homeCurrency,
-      paidBy: schema.traveler.name,
-      hasReceipt: schema.cost.receiptBlob,
-    })
-    .from(schema.cost)
-    .innerJoin(schema.traveler, eq(schema.traveler.id, schema.cost.paidBy))
-    .where(eq(schema.cost.tripId, tripId))
-    .orderBy(desc(schema.cost.date), desc(schema.cost.createdAt));
+  const [rows, shares] = await Promise.all([
+    db()
+      .select({
+        id: schema.cost.id,
+        description: schema.cost.description,
+        date: schema.cost.date,
+        category: schema.cost.category,
+        amount: schema.cost.amountHome,
+        paidBy: schema.cost.paidBy,
+        method: schema.cost.splitMethod,
+        receipt: schema.cost.receiptBlob,
+      })
+      .from(schema.cost)
+      .where(eq(schema.cost.tripId, tripId))
+      .orderBy(desc(schema.cost.date), desc(schema.cost.createdAt)),
+    db()
+      .select({
+        costId: schema.costShare.costId,
+        travelerId: schema.costShare.travelerId,
+        amount: schema.costShare.amountHome,
+      })
+      .from(schema.costShare)
+      .innerJoin(schema.cost, eq(schema.cost.id, schema.costShare.costId))
+      .innerJoin(schema.traveler, eq(schema.traveler.id, schema.costShare.travelerId))
+      .where(eq(schema.cost.tripId, tripId))
+      .orderBy(asc(schema.traveler.sortOrder)),
+  ]);
+  const byCost = Map.groupBy(shares, (s) => s.costId);
+  return rows.map(({ receipt, ...c }) => ({
+    ...c,
+    receiptUrl: receipt ? fileUrl(receipt) : null,
+    shares: (byCost.get(c.id) ?? []).map(({ travelerId, amount }) => ({ travelerId, amount })),
+  }));
 }

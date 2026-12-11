@@ -1,30 +1,30 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Icon } from "@/components/icon";
-import { ButtonLink, Skeleton, Stamp } from "@/components/ui";
+import { ButtonLink, Skeleton } from "@/components/ui";
 import { listCosts } from "@/data/costs";
 import { getTrip } from "@/data/trips";
-import { formatMoney } from "@/lib/money/format";
+import { getHomeCurrency } from "@/data/settings";
 import { SavedToast } from "./saved-toast";
 import styles from "../trip.module.css";
-import c from "./costs.module.css";
-
-const shortDate = new Intl.DateTimeFormat("en-US", {
-  weekday: "short",
-  month: "short",
-  day: "numeric",
-  timeZone: "UTC",
-});
+import { CostsView } from "./costs-view";
 
 /**
- * Costs (F19): add, open and edit costs. The table with totals and filters
- * arrives with #20, balances with #21.
+ * Costs (F17, F19, F20): trip total, totals by category and person, and
+ * every cost, filterable. Balances arrive with #21.
  */
 export default function CostsPage({ params, searchParams }: PageProps<"/trips/[id]/costs">) {
   return (
     <main className={`page ${styles.main}`}>
-      <Suspense fallback={<Skeleton width="100%" height={180} />}>
+      <Suspense
+        fallback={
+          <div className="col" style={{ gap: 10 }} aria-busy="true">
+            <Skeleton width="100%" height={180} />
+            <Skeleton width="100%" height={96} />
+            <Skeleton width="100%" height={96} />
+          </div>
+        }
+      >
         <Costs params={params} />
       </Suspense>
       <Suspense>
@@ -54,12 +54,7 @@ async function Costs({ params }: Pick<PageProps<"/trips/[id]/costs">, "params">)
   const { id } = await params;
   const trip = await getTrip(id);
   if (!trip) notFound();
-  const costs = await listCosts(id);
-  const add = (
-    <ButtonLink href={`/trips/${id}/costs/new`} icon="plus">
-      Add cost
-    </ButtonLink>
-  );
+  const [costs, currency] = await Promise.all([listCosts(id), getHomeCurrency()]);
 
   if (!costs.length) {
     return (
@@ -69,38 +64,28 @@ async function Costs({ params }: Pick<PageProps<"/trips/[id]/costs">, "params">)
         </div>
         <h2 className="h2">No costs yet</h2>
         <p className="muted" style={{ margin: 0, maxWidth: 300 }}>
-          Add what you spend as you go. Splits and balances work themselves out.
+          Log what you spend as you go. Splits and balances work themselves out.
         </p>
-        <div style={{ marginTop: 6 }}>{add}</div>
+        <div style={{ marginTop: 6 }}>
+          <ButtonLink href={`/trips/${id}/costs/new`} icon="plus">
+            Add a cost
+          </ButtonLink>
+        </div>
       </div>
     );
   }
 
   return (
-    <>
-      <div className="row" style={{ gap: 12 }}>
-        <h2 className="h2 sp">
-          {costs.length} {costs.length === 1 ? "cost" : "costs"}
-        </h2>
-        {add}
-      </div>
-      <ul className={`card ${c.list}`} aria-label="Costs">
-        {costs.map((cost) => (
-          <li key={cost.id}>
-            <Link href={`/trips/${id}/costs/${cost.id}`} className={c.row}>
-              <Stamp kind="cost" category={cost.category} />
-              <span className="col sp" style={{ minWidth: 0 }}>
-                <strong className={c.desc}>{cost.description}</strong>
-                <span className="small muted">
-                  {shortDate.format(new Date(`${cost.date}T00:00:00Z`))} · paid by {cost.paidBy}
-                  {cost.hasReceipt ? " · receipt" : ""}
-                </span>
-              </span>
-              <strong className="money">{formatMoney(cost.amountHome, cost.homeCurrency)}</strong>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </>
+    <CostsView
+      tripId={id}
+      currency={currency}
+      costs={costs}
+      travelers={trip.travelers.map((t) => ({
+        id: t.id,
+        name: t.name,
+        isMe: t.isMe,
+        colorIndex: t.colorIndex,
+      }))}
+    />
   );
 }
