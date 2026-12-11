@@ -9,6 +9,7 @@ import {
 import { formatTripDates } from "@/lib/dates";
 import { fileUrl } from "@/lib/files";
 import { placeParts, type StatusInfo } from "@/lib/home";
+import { OfflineOnly } from "./(board)/offline-only";
 import styles from "./home.module.css";
 
 export type CardTrip = {
@@ -77,8 +78,19 @@ export function stampFor(trip: CardTrip) {
   };
 }
 
-/** Trip card (P-Home / L-Home `.pinc`): cover or color wash, stamp, title, when · where, status. */
-export function TripCard({ trip, coverHeight }: { trip: CardTrip; coverHeight: number }) {
+/**
+ * Trip card (P-Home / L-Home `.pinc`): cover or color wash, stamp, title, when · where, status.
+ * `savedOffline`: the trip opens offline, which the card says while offline (S-Entry).
+ */
+export function TripCard({
+  trip,
+  coverHeight,
+  savedOffline,
+}: {
+  trip: CardTrip;
+  coverHeight: number;
+  savedOffline?: boolean;
+}) {
   const stamp = stampFor(trip);
   const where = placesText(trip.destinations);
   const when = trip.startDate
@@ -112,7 +124,10 @@ export function TripCard({ trip, coverHeight }: { trip: CardTrip; coverHeight: n
         <strong className="disp" style={{ fontSize: 19 }}>
           {trip.title}
         </strong>
-        <span className="small muted">{where ? `${when} · ${where}` : when}</span>
+        <span className="small muted">
+          {where ? `${when} · ${where}` : when}
+          {savedOffline && <OfflineOnly> · saved offline</OfflineOnly>}
+        </span>
         <div className="row" style={{ marginTop: 2 }}>
           <TripStatusPill status={trip.status.status} label={trip.status.label} />
           <span className="sp" />

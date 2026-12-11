@@ -2,12 +2,12 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Icon } from "@/components/icon";
 import { OnlineButtonLink, OnlineLink } from "@/components/offline";
-import { Skeleton } from "@/components/ui";
 import { getYear } from "@/data/home";
 import { formatMoney } from "@/lib/money/format";
 import { parseYear } from "@/lib/years";
 import { TripCard } from "../../../trip-card";
 import home from "../../../home.module.css";
+import { YearSkeleton } from "../../skeletons";
 import styles from "./year.module.css";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -59,7 +59,12 @@ async function YearContent({ params }: { params: PageProps<"/year/[year]">["para
               </h2>
               <div className={home.grid}>
                 {m.trips.map((t) => (
-                  <TripCard key={t.id} trip={t} coverHeight={190} />
+                  <TripCard
+                    key={t.id}
+                    trip={t}
+                    coverHeight={190}
+                    savedOffline={t.status.status === "now" || t.status.status === "upcoming"}
+                  />
                 ))}
               </div>
             </section>
@@ -90,14 +95,7 @@ async function YearContent({ params }: { params: PageProps<"/year/[year]">["para
 export default function YearPage({ params }: PageProps<"/year/[year]">) {
   return (
     <main className={`page ${styles.page}`}>
-      <Suspense
-        fallback={
-          <>
-            <Skeleton width={140} height={52} />
-            <Skeleton width="100%" height={190} />
-          </>
-        }
-      >
+      <Suspense fallback={<YearSkeleton />}>
         <YearContent params={params} />
       </Suspense>
     </main>
