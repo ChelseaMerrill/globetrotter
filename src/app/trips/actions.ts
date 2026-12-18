@@ -5,13 +5,16 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db, schema } from "@/db";
 import { checkImage, deleteBlobs, uploadCover } from "@/data/blob";
+import { placeDetails, searchDestinations, type DestinationSearch } from "@/data/places";
 import { isTripId, travelerUsage } from "@/data/trips";
 import { assertOwner } from "@/lib/auth-guard";
 import {
   checkTravelerName,
   MAX_TRAVELERS,
   parseTripInput,
+  readDestinationField,
   removalBlocker,
+  type TripDestination,
   type TripErrors,
 } from "@/lib/trips";
 
@@ -26,7 +29,7 @@ const texts = (form: FormData, key: string) => form.getAll(key).map(String);
 function parseTripForm(form: FormData, travelers: string[]) {
   return parseTripInput({
     title: text(form, "title"),
-    destinations: texts(form, "destination"),
+    destinations: texts(form, "destination").map(readDestinationField),
     dateMode: text(form, "dateMode") === "undated" ? "undated" : "dates",
     startDate: text(form, "startDate"),
     endDate: text(form, "endDate"),
@@ -34,6 +37,48 @@ function parseTripForm(form: FormData, travelers: string[]) {
     travelers,
     timeZone: text(form, "timeZone"),
   });
+}
+
+/** Destination search for the trip form: cities, regions and countries (F6). */
+export async function findDestinations(
+  query: string,
+  sessionToken?: string,
+): Promise<DestinationSearch> {
+  await assertOwner();
+  return searchDestinations(String(query), sessionToken ? String(sessionToken) : undefined);
+}
+
+export type PickedDestination =
+  { ok: true; destination: TripDestination; timeZone: string | null } | { ok: false };
+
+/** A picked destination's details: where it is, its country and its time zone. */
+export async function pickDestination(
+  googlePlaceId: string,
+  label: string,
+  sessionToken?: string,
+): Promise<PickedDestination> {
+  await assertOwner();
+  const r = await placeDetails(
+    String(googlePlaceId),
+    sessionToken ? String(sessionToken) : undefined,
+  );
+  if (!r.ok) return { ok: false };
+  const { place } = r;
+  const parts = (place.address ?? "")
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  return {
+    ok: true,
+    destination: {
+      googlePlaceId: place.googlePlaceId,
+      // The suggestion's own words ("Lisbon, Portugal"), as people read it in lists.
+      name: String(label).trim().slice(0, 120) || place.name,
+      ...(parts.length ? { country: parts[parts.length - 1] } : {}),
+      ...(place.lat !== null && place.lng !== null ? { lat: place.lat, lng: place.lng } : {}),
+    },
+    timeZone: place.timeZone,
+  };
 }
 
 function coverFrom(form: FormData) {

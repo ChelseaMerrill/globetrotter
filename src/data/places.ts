@@ -58,7 +58,10 @@ async function destinationCenter(name: string) {
 }
 
 /** Text search, biased to the trip's first destination when there is one. */
-export async function searchPlaces(query: string, destinations: string[]): Promise<SearchResult> {
+export async function searchPlaces(
+  query: string,
+  destinations: { name: string; lat?: number; lng?: number }[],
+): Promise<SearchResult> {
   const q = query.trim().slice(0, 200);
   if (!q) return { ok: true, hits: [] };
   if (fake()) {
@@ -71,7 +74,13 @@ export async function searchPlaces(query: string, destinations: string[]): Promi
   }
   if (!key()) return { ok: false, reason: "not-set-up" };
   try {
-    const center = destinations[0] ? await destinationCenter(destinations[0]) : null;
+    // A destination picked from Places knows where it is; a typed one is looked up.
+    const first = destinations[0];
+    const center = !first
+      ? null
+      : first.lat !== undefined && first.lng !== undefined
+        ? { latitude: first.lat, longitude: first.lng }
+        : await destinationCenter(first.name);
     const data = await call("places:searchText", {
       method: "POST",
       body: JSON.stringify({
@@ -94,12 +103,71 @@ export async function searchPlaces(query: string, destinations: string[]): Promi
   }
 }
 
+/** A city, region or country suggestion for a trip's destinations. */
+export type DestinationHit = { googlePlaceId: string; name: string; detail: string | null };
+
+export type DestinationSearch =
+  { ok: true; hits: DestinationHit[] } | { ok: false; reason: "not-set-up" | "unavailable" };
+
+/**
+ * Places Autocomplete limited to cities, regions and countries (F6). With a
+ * session token, the keystrokes before a pick are billed as one session.
+ */
+export async function searchDestinations(
+  query: string,
+  sessionToken?: string,
+): Promise<DestinationSearch> {
+  const q = query.trim().slice(0, 120);
+  if (!q) return { ok: true, hits: [] };
+  if (fake()) {
+    const down = await failIfAsked("places").then(
+      () => false,
+      () => true,
+    );
+    return down ? { ok: false, reason: "unavailable" } : { ok: true, hits: fakeDestinationHits(q) };
+  }
+  if (!key()) return { ok: false, reason: "not-set-up" };
+  try {
+    const data = await call("places:autocomplete", {
+      method: "POST",
+      body: JSON.stringify({
+        input: q,
+        includedPrimaryTypes: ["(regions)"],
+        ...(sessionToken && isSessionToken(sessionToken) ? { sessionToken } : {}),
+      }),
+      fields:
+        "suggestions.placePrediction.placeId,suggestions.placePrediction.text.text,suggestions.placePrediction.structuredFormat",
+    });
+    type Prediction = {
+      placeId: string;
+      text?: { text?: string };
+      structuredFormat?: { mainText?: { text?: string }; secondaryText?: { text?: string } };
+    };
+    const hits: DestinationHit[] = (data.suggestions ?? [])
+      .map((s: { placePrediction?: Prediction }) => s.placePrediction)
+      .filter((p: Prediction | undefined): p is Prediction => !!p?.placeId)
+      .map((p: Prediction) => ({
+        googlePlaceId: p.placeId,
+        name: p.text?.text ?? p.structuredFormat?.mainText?.text ?? "Unnamed place",
+        detail: p.structuredFormat?.secondaryText?.text ?? null,
+      }));
+    return { ok: true, hits };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+const isSessionToken = (t: string) => /^[\w-]{1,36}$/.test(t);
+
 export type DetailsResult =
   | { ok: true; placeId: string; place: PlaceInfo; suggested: ReturnType<typeof suggestCategory> }
   | { ok: false; reason: "not-set-up" | "unavailable" };
 
 /** Details for a picked place: from the `place` table if fresh, else from Google. */
-export async function placeDetails(googlePlaceId: string): Promise<DetailsResult> {
+export async function placeDetails(
+  googlePlaceId: string,
+  sessionToken?: string,
+): Promise<DetailsResult> {
   if (!/^[\w-]{1,300}$/.test(googlePlaceId)) return { ok: false, reason: "unavailable" };
   const [cached] = await db()
     .select()
@@ -119,7 +187,9 @@ export async function placeDetails(googlePlaceId: string): Promise<DetailsResult
   } else {
     if (!key()) return { ok: false, reason: "not-set-up" };
     try {
-      const p = await call(`places/${googlePlaceId}`, {
+      const session =
+        sessionToken && isSessionToken(sessionToken) ? `?sessionToken=${sessionToken}` : "";
+      const p = await call(`places/${googlePlaceId}${session}`, {
         method: "GET",
         fields:
           "id,displayName,formattedAddress,location,types,primaryType,photos,rating,priceLevel,regularOpeningHours.weekdayDescriptions,websiteUri,timeZone",
@@ -227,6 +297,79 @@ const fakePlaces: Record<string, PlaceInfo> = {
   },
 };
 
+const fakeDestinations: Record<string, PlaceInfo> = {
+  "fake-lisbon": {
+    googlePlaceId: "fake-lisbon",
+    name: "Lisbon",
+    address: "Lisbon, Portugal",
+    lat: 38.7223,
+    lng: -9.1393,
+    types: ["locality", "political"],
+    photoRef: null,
+    rating: null,
+    priceLevel: null,
+    hours: null,
+    website: null,
+    timeZone: "Europe/Lisbon",
+  },
+  "fake-porto": {
+    googlePlaceId: "fake-porto",
+    name: "Porto",
+    address: "Porto, Portugal",
+    lat: 41.1579,
+    lng: -8.6291,
+    types: ["locality", "political"],
+    photoRef: null,
+    rating: null,
+    priceLevel: null,
+    hours: null,
+    website: null,
+    timeZone: "Europe/Lisbon",
+  },
+  "fake-portugal": {
+    googlePlaceId: "fake-portugal",
+    name: "Portugal",
+    address: "Portugal",
+    lat: 39.3999,
+    lng: -8.2245,
+    types: ["country", "political"],
+    photoRef: null,
+    rating: null,
+    priceLevel: null,
+    hours: null,
+    website: null,
+    timeZone: "Europe/Lisbon",
+  },
+  "fake-tokyo": {
+    googlePlaceId: "fake-tokyo",
+    name: "Tokyo",
+    address: "Tokyo, Japan",
+    lat: 35.6764,
+    lng: 139.65,
+    types: ["locality", "political"],
+    photoRef: null,
+    rating: null,
+    priceLevel: null,
+    hours: null,
+    website: null,
+    timeZone: "Asia/Tokyo",
+  },
+};
+
+function fakeDestinationHits(q: string): DestinationHit[] {
+  const words = q
+    .toLowerCase()
+    .split(/[\s,]+/)
+    .filter(Boolean);
+  return Object.values(fakeDestinations)
+    .filter((p) => words.every((w) => p.address!.toLowerCase().includes(w)))
+    .map((p) => ({
+      googlePlaceId: p.googlePlaceId,
+      name: p.address!,
+      detail: p.address === p.name ? null : p.address!.split(", ").slice(1).join(", "),
+    }));
+}
+
 function fakeHits(q: string): PlaceHit[] {
   const words = q.toLowerCase().split(/\s+/);
   return Object.values(fakePlaces)
@@ -235,5 +378,8 @@ function fakeHits(q: string): PlaceHit[] {
 }
 
 function fakeDetails(id: string): PlaceInfo {
-  return fakePlaces[id] ?? { ...fakePlaces["fake-belem-tower"], googlePlaceId: id };
+  return (
+    fakePlaces[id] ??
+    fakeDestinations[id] ?? { ...fakePlaces["fake-belem-tower"], googlePlaceId: id }
+  );
 }

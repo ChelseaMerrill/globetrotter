@@ -3,8 +3,8 @@ import { isValidYear } from "./years";
 /** Raw values from the New trip form. */
 export type TripInput = {
   title: string;
-  /** Destination names. Google Places details arrive with the Places key. */
-  destinations: string[];
+  /** Destinations picked from Places, or plain names typed in. */
+  destinations: (string | TripDestination)[];
   dateMode: "dates" | "undated";
   startDate: string;
   endDate: string;
@@ -14,9 +14,18 @@ export type TripInput = {
   timeZone: string;
 };
 
+/** A trip destination: a name, plus Places details when it was picked from search. */
+export type TripDestination = {
+  googlePlaceId?: string;
+  name: string;
+  country?: string;
+  lat?: number;
+  lng?: number;
+};
+
 export type ValidTrip = {
   title: string;
-  destinations: { name: string }[];
+  destinations: TripDestination[];
   startDate: string | null;
   endDate: string | null;
   year: number;
@@ -57,6 +66,49 @@ function tidyNames(names: string[], exclude: string[] = []): string[] {
   return out;
 }
 
+/** Keeps each destination's name tidy and only the Places details that look right. */
+function tidyDestinations(list: (string | TripDestination)[]): TripDestination[] {
+  const seen = new Set<string>();
+  const out: TripDestination[] = [];
+  for (const raw of list) {
+    const d: Partial<TripDestination> = typeof raw === "string" ? { name: raw } : raw;
+    const name = String(d.name ?? "")
+      .trim()
+      .replace(/\s+/g, " ")
+      .slice(0, 120);
+    if (!name || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    const kept: TripDestination = { name };
+    if (typeof d.googlePlaceId === "string" && /^[\w-]{1,300}$/.test(d.googlePlaceId))
+      kept.googlePlaceId = d.googlePlaceId;
+    if (typeof d.country === "string" && d.country.trim())
+      kept.country = d.country.trim().slice(0, 80);
+    if (isCoord(d.lat, 90) && isCoord(d.lng, 180)) {
+      kept.lat = d.lat;
+      kept.lng = d.lng;
+    }
+    out.push(kept);
+  }
+  return out;
+}
+
+const isCoord = (v: unknown, limit: number): v is number =>
+  typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= limit;
+
+/**
+ * A destination from the form: JSON from a Places pick, else the plain name.
+ * Anything that isn't a destination object is read as a name.
+ */
+export function readDestinationField(value: string): string | TripDestination {
+  if (!value.startsWith("{")) return value;
+  try {
+    const d = JSON.parse(value) as unknown;
+    if (d && typeof d === "object" && typeof (d as TripDestination).name === "string")
+      return d as TripDestination;
+  } catch {}
+  return value;
+}
+
 /** Validates the New trip form (F6). The year rule: start date's year, else the picked year. */
 export function parseTripInput(
   input: TripInput,
@@ -67,7 +119,7 @@ export function parseTripInput(
   if (!title) errors.title = "Give the trip a name.";
   else if (title.length > 120) errors.title = "Keep the name under 120 characters.";
 
-  const destinations = tidyNames(input.destinations).map((name) => ({ name: name.slice(0, 120) }));
+  const destinations = tidyDestinations(input.destinations);
 
   let startDate: string | null = null;
   let endDate: string | null = null;

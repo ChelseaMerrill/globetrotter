@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   checkTravelerName,
   parseTripInput,
+  readDestinationField,
   removalBlocker,
   tripLengthText,
   type TripInput,
@@ -62,6 +63,35 @@ describe("parseTripInput", () => {
       destinations: [{ name: "Lisbon" }],
       travelers: ["Alex", "Priya"],
     });
+  });
+
+  test("keeps Places details for picked destinations, drops ones that don't fit", () => {
+    const r = parseTripInput({
+      ...base,
+      destinations: [
+        {
+          googlePlaceId: "ChIJO_PkYRozGQ0R0DaQ5L3rAAQ",
+          name: " Lisbon, Portugal ",
+          country: "Portugal",
+          lat: 38.72,
+          lng: -9.14,
+        },
+        { name: "lisbon, portugal" },
+        { googlePlaceId: "bad id!", name: "Porto", lat: 200, lng: -8.6 },
+        "Sintra",
+      ],
+    });
+    expect(r.ok && r.value.destinations).toEqual([
+      {
+        googlePlaceId: "ChIJO_PkYRozGQ0R0DaQ5L3rAAQ",
+        name: "Lisbon, Portugal",
+        country: "Portugal",
+        lat: 38.72,
+        lng: -9.14,
+      },
+      { name: "Porto" },
+      { name: "Sintra" },
+    ]);
   });
 
   test("reports every problem by field", () => {
@@ -148,5 +178,17 @@ describe("removalBlocker", () => {
       "Alex is on 4 costs and 1 payment. Take them off those first, so balances stay right.",
     );
     expect(removalBlocker("Jo", { costs: 1, payments: 0 })).toMatch(/^Jo is on 1 cost\./);
+  });
+});
+
+describe("readDestinationField", () => {
+  test("reads a picked destination's JSON, else the plain name", () => {
+    expect(readDestinationField('{"name":"Tokyo, Japan","googlePlaceId":"x"}')).toEqual({
+      name: "Tokyo, Japan",
+      googlePlaceId: "x",
+    });
+    expect(readDestinationField("Lisbon")).toBe("Lisbon");
+    expect(readDestinationField("{not json")).toBe("{not json");
+    expect(readDestinationField('{"title":"no name"}')).toBe('{"title":"no name"}');
   });
 });
