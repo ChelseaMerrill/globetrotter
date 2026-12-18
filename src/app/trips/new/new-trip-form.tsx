@@ -13,8 +13,9 @@ import { SaveButton } from "@/components/offline";
 import { Segmented } from "@/components/overlays";
 import { Alert, Avatar, Button, TextInput } from "@/components/ui";
 import { shrinkImage } from "@/lib/shrink-image";
-import { MAX_TRAVELERS, tripLengthText } from "@/lib/trips";
+import { MAX_TRAVELERS, tripLengthText, type TripDestination } from "@/lib/trips";
 import { createTrip, updateTrip, type CreateTripState } from "../actions";
+import { DestinationPicker } from "./destination-picker";
 import styles from "./new-trip.module.css";
 
 type DateMode = "dates" | "undated";
@@ -34,7 +35,7 @@ const deviceZones = () =>
 export type EditableTrip = {
   id: string;
   title: string;
-  destinations: string[];
+  destinations: TripDestination[];
   startDate: string | null;
   endDate: string | null;
   year: number;
@@ -57,14 +58,16 @@ export function NewTripForm({
   const [state, action, pending] = useActionState<CreateTripState, FormData>(save, {});
   const errors = state.errors ?? {};
 
-  const [destinations, setDestinations] = useState<string[]>(trip?.destinations ?? []);
+  const [destinations, setDestinations] = useState<TripDestination[]>(trip?.destinations ?? []);
   const [travelers, setTravelers] = useState<string[]>([]);
   const [dateMode, setDateMode] = useState<DateMode>(trip && !trip.startDate ? "undated" : "dates");
   const [startDate, setStartDate] = useState(trip?.startDate ?? "");
   const [endDate, setEndDate] = useState(trip?.endDate ?? "");
-  // The device's zone is the best default until Google Places can supply the destination's.
+  // The device's zone until the first destination picked from Places supplies its own.
   const device = useSyncExternalStore(noSubscribe, deviceZones, serverZones);
   const [pickedZone, setPickedZone] = useState<string | null>(trip?.timeZone ?? null);
+  const [zoneFrom, setZoneFrom] = useState<string | null>(null);
+  const [zoneByHand, setZoneByHand] = useState(!!trip);
   const timeZone = pickedZone ?? device.zone;
   const zones = device.zones.includes(timeZone) ? device.zones : [timeZone, ...device.zones];
   const [cover, setCover] = useState<{ file: File; url: string } | null>(null);
@@ -121,14 +124,15 @@ export function NewTripForm({
           <FieldError id="trip-title" message={errors.title} />
         </div>
 
-        <NameList
-          label="Destinations"
-          inputLabel="Add a city or country"
-          placeholder="Add a city or country"
-          names={destinations}
+        <DestinationPicker
+          destinations={destinations}
           onChange={setDestinations}
-          fieldName="destination"
-          icon="search"
+          onTimeZone={(zone, from) => {
+            // Follow the first picked destination while it's on the trip, unless chosen by hand.
+            if (zoneByHand || destinations.some((d) => d.name === zoneFrom)) return;
+            setPickedZone(zone);
+            setZoneFrom(from.name);
+          }}
         />
 
         <fieldset className={styles.group}>
@@ -228,7 +232,11 @@ export function NewTripForm({
             name="timeZone"
             className="input"
             value={timeZone}
-            onChange={(e) => setPickedZone(e.target.value)}
+            onChange={(e) => {
+              setPickedZone(e.target.value);
+              setZoneByHand(true);
+              setZoneFrom(null);
+            }}
             {...invalid("trip-tz", errors.timeZone)}
           >
             {zones.map((z) => (
@@ -238,7 +246,11 @@ export function NewTripForm({
             ))}
           </select>
           <FieldError id="trip-tz" message={errors.timeZone} />
-          <span className="small muted">Times in the itinerary use this zone.</span>
+          <span className="small muted">
+            {zoneFrom && pickedZone === timeZone
+              ? `From ${zoneFrom}. Times in the itinerary use this zone.`
+              : "Times in the itinerary use this zone."}
+          </span>
         </div>
 
         <div className="field">
@@ -326,7 +338,7 @@ function FieldError({ id, message }: { id: string; message?: string | null }) {
   );
 }
 
-/** Chips with remove buttons, plus a text box to add more (destinations, travelers). */
+/** Chips with remove buttons, plus a text box to add more (travelers). */
 function NameList({
   label,
   inputLabel,
@@ -335,7 +347,6 @@ function NameList({
   onChange,
   fieldName,
   people,
-  icon,
   max = 30,
   error,
 }: {
@@ -346,7 +357,6 @@ function NameList({
   onChange: (names: string[]) => void;
   fieldName: string;
   people?: boolean;
-  icon?: "search";
   max?: number;
   error?: string;
 }) {
@@ -400,7 +410,6 @@ function NameList({
       )}
       <div className="row" style={{ gap: 8 }}>
         <div className={styles.addInput}>
-          {icon && <Icon name={icon} size="s" />}
           <input
             id={inputId}
             className="input"

@@ -74,6 +74,42 @@ test("create a dated trip, land on it, find it under its year, delete it", async
   await deleteTrip(page, title, 2027);
 });
 
+test("destinations come from Places search, with a typed fallback", async ({ page }, info) => {
+  const title = uniqueTitle("Japan", info.project.name);
+  const year = new Date().getFullYear() + 2;
+  await page.goto("/trips/new");
+  await page.getByLabel("Trip name").fill(title);
+  await page.getByRole("button", { name: "No dates yet" }).click();
+  await page.getByLabel("File it under").selectOption(String(year));
+
+  const place = page.getByRole("combobox", { name: "Add a city or country" });
+  await place.fill("tok");
+  await page
+    .getByRole("listbox", { name: "Destinations from Google Places" })
+    .getByRole("option", { name: /Tokyo/ })
+    .click();
+  await expect(page.getByRole("button", { name: "Remove Tokyo, Japan" })).toBeVisible();
+  await expect(place).toHaveValue("");
+  // The trip's time zone follows the first picked destination.
+  await expect(page.getByLabel("Time zone")).toHaveValue("Asia/Tokyo");
+  await expect(page.getByText("From Tokyo, Japan.", { exact: false })).toBeVisible();
+
+  await place.fill("Kyoto countryside");
+  await expect(page.getByText("No matching places. Press Add to keep it as typed.")).toBeVisible();
+  await place.press("Enter");
+  await expect(page.getByRole("button", { name: "Remove Kyoto countryside" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Create trip" }).click();
+  await expect(page).toHaveURL(/\/trips\/[0-9a-f-]{36}$/);
+  await page.getByRole("link", { name: "Trip settings" }).filter({ visible: true }).click();
+  await expect(
+    page.getByText("Tokyo, Japan · Kyoto countryside").filter({ visible: true }).first(),
+  ).toBeVisible();
+  await page.goBack();
+
+  await deleteTrip(page, title, year);
+});
+
 test("an undated trip is filed under the picked year", async ({ page }, info) => {
   const title = uniqueTitle("Someday", info.project.name);
   const year = new Date().getFullYear() + 2;

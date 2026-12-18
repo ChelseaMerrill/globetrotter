@@ -40,7 +40,7 @@ async function Screen({ params }: { params: PageProps<"/trips/[id]/edit">["param
         trip={{
           id: trip.id,
           title: trip.title,
-          destinations: trip.destinations.map((d) => d.name),
+          destinations: trip.destinations,
           startDate: trip.startDate,
           endDate: trip.endDate,
           year: trip.year,

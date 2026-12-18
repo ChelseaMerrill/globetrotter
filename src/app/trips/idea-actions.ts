@@ -19,10 +19,7 @@ export async function findPlaces(tripId: string, query: string): Promise<SearchR
     .where(eq(schema.trip.id, tripId))
     .limit(1);
   if (!trip) return { ok: true, hits: [] };
-  return searchPlaces(
-    String(query),
-    trip.destinations.map((d) => d.name),
-  );
+  return searchPlaces(String(query), trip.destinations);
 }
 
 /** Details for the picked place (cached in `place`), with a suggested category. */
