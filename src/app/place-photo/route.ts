@@ -1,9 +1,10 @@
-import { placePhoto } from "@/data/places";
+import { photoForPlace, placePhoto } from "@/data/places";
 import { assertOwner, NotAuthorizedError } from "@/lib/auth-guard";
 
 /**
- * A Google Places photo (`?ref=places/…/photos/…`), fetched on the server so
- * the API key stays private. Owner only.
+ * A Google Places photo, fetched on the server so the API key stays private.
+ * Owner only. `?ref=places/…/photos/…` names a photo; `?place=<place id>`
+ * asks for that place's own photo (a trip's destination cover).
  */
 export async function GET(request: Request) {
   try {
@@ -12,8 +13,9 @@ export async function GET(request: Request) {
     if (error instanceof NotAuthorizedError) return new Response("Not found", { status: 404 });
     throw error;
   }
-  const ref = new URL(request.url).searchParams.get("ref") ?? "";
-  const photo = await placePhoto(ref);
+  const params = new URL(request.url).searchParams;
+  const place = params.get("place");
+  const photo = place ? await photoForPlace(place) : await placePhoto(params.get("ref") ?? "");
   if (!photo?.body) return new Response("Not found", { status: 404 });
   return new Response(photo.body, {
     headers: {

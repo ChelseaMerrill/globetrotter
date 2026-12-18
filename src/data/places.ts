@@ -174,7 +174,8 @@ export async function placeDetails(
     .from(schema.place)
     .where(eq(schema.place.googlePlaceId, googlePlaceId))
     .limit(1);
-  if (cached && Date.now() - cached.fetchedAt.getTime() < REUSE_MS) {
+  // The fake provider's canned places can change between runs, so tests skip the cache.
+  if (cached && !fake() && Date.now() - cached.fetchedAt.getTime() < REUSE_MS) {
     const place = fromRow(cached);
     return { ok: true, placeId: cached.id, place, suggested: suggestCategory(place.types) };
   }
@@ -226,11 +227,22 @@ export async function placeDetails(
 
 /** A place photo's bytes, for the owner-only photo route. */
 export async function placePhoto(photoRef: string) {
-  if (!/^places\/[\w-]+\/photos\/[\w-]+$/.test(photoRef) || !key()) return null;
+  if (!/^places\/[\w-]+\/photos\/[\w-]+$/.test(photoRef)) return null;
+  if (fake()) return fakePhoto(photoRef);
+  if (!key()) return null;
   const res = await fetch(`${API}/${photoRef}/media?maxWidthPx=800&key=${key()}`, {
     cache: "no-store",
   });
   return res.ok ? res : null;
+}
+
+/**
+ * A place's own photo, by its Google place id (destination covers). Goes
+ * through placeDetails, so a photo name past its 30 days is fetched afresh.
+ */
+export async function photoForPlace(googlePlaceId: string) {
+  const r = await placeDetails(googlePlaceId);
+  return r.ok && r.place.photoRef ? placePhoto(r.place.photoRef) : null;
 }
 
 function fromRow(r: typeof schema.place.$inferSelect): PlaceInfo {
@@ -305,7 +317,7 @@ const fakeDestinations: Record<string, PlaceInfo> = {
     lat: 38.7223,
     lng: -9.1393,
     types: ["locality", "political"],
-    photoRef: null,
+    photoRef: "places/fake-lisbon/photos/fake-1",
     rating: null,
     priceLevel: null,
     hours: null,
@@ -319,7 +331,7 @@ const fakeDestinations: Record<string, PlaceInfo> = {
     lat: 41.1579,
     lng: -8.6291,
     types: ["locality", "political"],
-    photoRef: null,
+    photoRef: "places/fake-porto/photos/fake-1",
     rating: null,
     priceLevel: null,
     hours: null,
@@ -333,7 +345,7 @@ const fakeDestinations: Record<string, PlaceInfo> = {
     lat: 39.3999,
     lng: -8.2245,
     types: ["country", "political"],
-    photoRef: null,
+    photoRef: "places/fake-portugal/photos/fake-1",
     rating: null,
     priceLevel: null,
     hours: null,
@@ -347,7 +359,7 @@ const fakeDestinations: Record<string, PlaceInfo> = {
     lat: 35.6764,
     lng: 139.65,
     types: ["locality", "political"],
-    photoRef: null,
+    photoRef: "places/fake-tokyo/photos/fake-1",
     rating: null,
     priceLevel: null,
     hours: null,
@@ -382,4 +394,11 @@ function fakeDetails(id: string): PlaceInfo {
     fakePlaces[id] ??
     fakeDestinations[id] ?? { ...fakePlaces["fake-belem-tower"], googlePlaceId: id }
   );
+}
+
+/** A plain colored picture for the fake provider's photos, labeled with the place. */
+function fakePhoto(photoRef: string) {
+  const id = photoRef.split("/")[1];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="500" fill="#4f7f9c"/><text x="40" y="460" font-size="48" fill="#fff">${id}</text></svg>`;
+  return new Response(svg, { headers: { "content-type": "image/svg+xml" } });
 }

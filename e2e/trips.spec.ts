@@ -74,7 +74,9 @@ test("create a dated trip, land on it, find it under its year, delete it", async
   await deleteTrip(page, title, 2027);
 });
 
-test("destinations come from Places search, with a typed fallback", async ({ page }, info) => {
+test("destinations come from Places search with their zones and photo, or as typed", async ({
+  page,
+}, info) => {
   const title = uniqueTitle("Japan", info.project.name);
   const year = new Date().getFullYear() + 2;
   await page.goto("/trips/new");
@@ -83,11 +85,9 @@ test("destinations come from Places search, with a typed fallback", async ({ pag
   await page.getByLabel("File it under").selectOption(String(year));
 
   const place = page.getByRole("combobox", { name: "Add a city or country" });
+  const suggestions = page.getByRole("listbox", { name: "Destinations from Google Places" });
   await place.fill("tok");
-  await page
-    .getByRole("listbox", { name: "Destinations from Google Places" })
-    .getByRole("option", { name: /Tokyo/ })
-    .click();
+  await suggestions.getByRole("option", { name: /Tokyo/ }).click();
   await expect(page.getByRole("button", { name: "Remove Tokyo, Japan" })).toBeVisible();
   await expect(place).toHaveValue("");
   // The trip's time zone follows the first picked destination.
@@ -99,11 +99,33 @@ test("destinations come from Places search, with a typed fallback", async ({ pag
   await place.press("Enter");
   await expect(page.getByRole("button", { name: "Remove Kyoto countryside" })).toBeVisible();
 
+  // A second city keeps its own zone; the trip still starts in the first one's.
+  await place.fill("lisbon");
+  await expect(suggestions.getByRole("option", { name: /Lisbon/ })).toBeVisible();
+  await place.press("Enter");
+  await expect(page.getByRole("button", { name: "Remove Lisbon, Portugal" })).toBeVisible();
+  const zone = page.getByLabel("Time zone");
+  await expect(zone).toHaveValue("Asia/Tokyo");
+  await expect(zone.locator('optgroup[label="This trip’s destinations"]')).toContainText(
+    "Lisbon · Europe/Lisbon",
+  );
+  await expect(page.getByText(/follows your flights and places into the others/)).toBeVisible();
+  // Without the first city, the next picked one sets the zone.
+  await page.getByRole("button", { name: "Remove Tokyo, Japan" }).click();
+  await expect(zone).toHaveValue("Europe/Lisbon");
+
+  // No upload: the cover is a photo of the first picked destination.
+  await expect(page.getByText("From Google Places")).toBeVisible();
+  await expect(page.getByText("A photo of Lisbon, your first destination")).toBeVisible();
+
   await page.getByRole("button", { name: "Create trip" }).click();
   await expect(page).toHaveURL(/\/trips\/[0-9a-f-]{36}$/);
+  const cover = page.locator('img[src="/place-photo?place=fake-lisbon"]').first();
+  await expect(cover).toBeVisible();
+  expect(await cover.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   await page.getByRole("link", { name: "Trip settings" }).filter({ visible: true }).click();
   await expect(
-    page.getByText("Tokyo, Japan · Kyoto countryside").filter({ visible: true }).first(),
+    page.getByText("Kyoto countryside · Lisbon, Portugal").filter({ visible: true }).first(),
   ).toBeVisible();
   await page.goBack();
 

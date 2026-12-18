@@ -18,12 +18,9 @@ const newSession = () => crypto.randomUUID();
 export function DestinationPicker({
   destinations,
   onChange,
-  onTimeZone,
 }: {
   destinations: TripDestination[];
   onChange: (destinations: TripDestination[]) => void;
-  /** The picked place's IANA zone, to suggest the trip's time zone. */
-  onTimeZone: (zone: string, from: TripDestination) => void;
 }) {
   const uid = useId();
   const listId = `${uid}-list`;
@@ -79,7 +76,6 @@ export function DestinationPicker({
     // If details don't arrive, keep the name and place id: the rest can come later.
     const d = r?.ok ? r.destination : { googlePlaceId: hit.googlePlaceId, name: hit.name };
     add(d);
-    if (r?.ok && r.timeZone) onTimeZone(r.timeZone, d);
   }
 
   /** Enter or Add: the highlighted suggestion when there is one, else the words as typed. */

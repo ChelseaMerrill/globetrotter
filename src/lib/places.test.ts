@@ -7,6 +7,7 @@ import {
   siteLabel,
   suggestCategory,
   todaysHours,
+  tripCoverUrl,
 } from "./places";
 
 describe("suggestCategory", () => {
@@ -57,4 +58,16 @@ test("short area", () => {
   expect(shortArea("1600 Amphitheatre Pkwy, Mountain View, CA 94043, USA")).toBe("Mountain View");
   expect(shortArea("Sintra")).toBe("Sintra");
   expect(shortArea(null)).toBeNull();
+});
+
+describe("tripCoverUrl", () => {
+  test("the upload first, then the first picked destination's photo, else none", () => {
+    expect(
+      tripCoverUrl({ coverBlob: "trips/t1/cover.jpg", destinations: [{ googlePlaceId: "p1" }] }),
+    ).toBe("/files/trips/t1/cover.jpg");
+    expect(tripCoverUrl({ coverBlob: null, destinations: [{}, { googlePlaceId: "p 2" }] })).toBe(
+      "/place-photo?place=p%202",
+    );
+    expect(tripCoverUrl({ coverBlob: null, destinations: [{}] })).toBeNull();
+  });
 });

@@ -86,6 +86,7 @@ export function Calendar({
   dates,
   tripDates,
   tripZone,
+  destinationZones,
   today,
   initial,
 }: {
@@ -95,6 +96,8 @@ export function Calendar({
   dates: string[];
   tripDates: [string, string];
   tripZone: string;
+  /** The trip's destinations' zones, listed first when picking an item's zone. */
+  destinationZones: { zone: string; label: string }[];
   today: string;
   initial: string;
 }) {
@@ -138,6 +141,7 @@ export function Calendar({
       tripId={tripId}
       target={resolved}
       ideas={ideas}
+      destinationZones={destinationZones}
       onClose={close}
       onEdit={showEdit}
       onSaved={showDetail}

@@ -48,8 +48,7 @@ export async function findDestinations(
   return searchDestinations(String(query), sessionToken ? String(sessionToken) : undefined);
 }
 
-export type PickedDestination =
-  { ok: true; destination: TripDestination; timeZone: string | null } | { ok: false };
+export type PickedDestination = { ok: true; destination: TripDestination } | { ok: false };
 
 /** A picked destination's details: where it is, its country and its time zone. */
 export async function pickDestination(
@@ -76,8 +75,8 @@ export async function pickDestination(
       name: String(label).trim().slice(0, 120) || place.name,
       ...(parts.length ? { country: parts[parts.length - 1] } : {}),
       ...(place.lat !== null && place.lng !== null ? { lat: place.lat, lng: place.lng } : {}),
+      ...(place.timeZone ? { timeZone: place.timeZone } : {}),
     },
-    timeZone: place.timeZone,
   };
 }
 
