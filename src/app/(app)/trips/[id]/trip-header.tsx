@@ -5,8 +5,9 @@ import { OnlineLink } from "@/components/offline";
 import { AvatarStack, CoverWash, TripStatusPill } from "@/components/ui";
 import { getTrip } from "@/data/trips";
 import { formatTripDates, formatTripDatesLong } from "@/lib/dates";
-import { fileUrl } from "@/lib/files";
+import { CoverImage } from "@/components/cover-image";
 import { todayIn, tripStatus } from "@/lib/home";
+import { tripCoverUrl } from "@/lib/places";
 import { placesText, washTone } from "../../trip-card";
 import styles from "./trip.module.css";
 
@@ -23,6 +24,8 @@ export async function TripHeader({ params }: { params: LayoutProps<"/trips/[id]"
   const short = formatTripDates(trip.startDate, trip.endDate);
   const status = tripStatus(trip, todayIn(trip.timeZone, new Date()));
   const settings = `/trips/${trip.id}/settings`;
+  const cover = tripCoverUrl(trip);
+  const wash = <CoverWash tone={washTone(trip.id)} name={where} height={0} radius={0} />;
   const yearHref = `/year/${trip.year}`;
 
   return (
@@ -36,12 +39,7 @@ export async function TripHeader({ params }: { params: LayoutProps<"/trips/[id]"
       </Link>
 
       <div className={styles.cover}>
-        {trip.coverBlob ? (
-          // eslint-disable-next-line @next/next/no-img-element -- private file served by /files
-          <img src={fileUrl(trip.coverBlob)} alt="" />
-        ) : (
-          <CoverWash tone={washTone(trip.id)} name={where} height={0} radius={0} />
-        )}
+        {cover ? <CoverImage src={cover} fallback={wash} /> : wash}
       </div>
 
       <div className={styles.titles}>

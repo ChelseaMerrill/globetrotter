@@ -1,4 +1,5 @@
 import type { PlaceCategory } from "./categories";
+import { fileUrl } from "./files";
 
 /** A Places search result, before the owner picks one. */
 export type PlaceHit = { googlePlaceId: string; name: string; address: string | null };
@@ -94,6 +95,24 @@ export function directionsUrl(p: { name: string; googlePlaceId?: string | null }
 /** The app's own URL for a Google place photo (keeps the API key on the server). */
 export function placePhotoUrl(photoRef: string) {
   return `/place-photo?ref=${encodeURIComponent(photoRef)}`;
+}
+
+/** The app's URL for a place's own photo, by its Google place id (destination covers). */
+export function destinationPhotoUrl(googlePlaceId: string) {
+  return `/place-photo?place=${encodeURIComponent(googlePlaceId)}`;
+}
+
+/**
+ * A trip's cover: the owner's upload, else the photo of its first destination
+ * picked from Places, else null (the color wash).
+ */
+export function tripCoverUrl(trip: {
+  coverBlob: string | null;
+  destinations: { googlePlaceId?: string }[];
+}) {
+  if (trip.coverBlob) return fileUrl(trip.coverBlob);
+  const placeId = trip.destinations.find((d) => d.googlePlaceId)?.googlePlaceId;
+  return placeId ? destinationPhotoUrl(placeId) : null;
 }
 
 const weekdays = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];

@@ -40,6 +40,7 @@ export function ItemSheet({
   tripId,
   target,
   ideas,
+  destinationZones = [],
   onClose,
   onEdit,
   onSaved,
@@ -48,6 +49,7 @@ export function ItemSheet({
   tripId: string;
   target: SheetTarget | null;
   ideas: OpenIdea[];
+  destinationZones?: { zone: string; label: string }[];
   onClose: () => void;
   /** Detail → edit form. */
   onEdit: (id: string) => void;
@@ -85,6 +87,7 @@ export function ItemSheet({
           target={target}
           title={label}
           ideas={ideas}
+          destinationZones={destinationZones}
           onDone={() => {
             onNotice("Item saved");
             if (target.kind === "edit") onSaved(target.item.id);
@@ -101,12 +104,14 @@ function ItemForm({
   target,
   title,
   ideas,
+  destinationZones,
   onDone,
 }: {
   tripId: string;
   target: Exclude<SheetTarget, { kind: "detail" }>;
   title: string;
   ideas: OpenIdea[];
+  destinationZones: { zone: string; label: string }[];
   onDone: () => void;
 }) {
   const item = target.kind === "edit" ? target.item : null;
@@ -150,7 +155,26 @@ function ItemForm({
   const [zone, setZone] = useState(startZone);
   const [endZone, setEndZone] = useState(item?.endTimeZone ?? startZone);
   const zones = useSyncExternalStore(noSubscribe, allZones, noZones);
-  const zoneOptions = [...new Set([zone, endZone, ...zones])];
+  const tripZones = destinationZones.map((z) => z.zone);
+  const zoneOptions = [...new Set([zone, endZone, ...zones])].filter((z) => !tripZones.includes(z));
+  const options = destinationZones.length ? (
+    <>
+      <optgroup label="This trip’s destinations">
+        {destinationZones.map((z) => (
+          <option key={z.zone} value={z.zone}>
+            {`${z.label} · ${z.zone}`}
+          </option>
+        ))}
+      </optgroup>
+      <optgroup label="All time zones">
+        {zoneOptions.map((z) => (
+          <option key={z}>{z}</option>
+        ))}
+      </optgroup>
+    </>
+  ) : (
+    zoneOptions.map((z) => <option key={z}>{z}</option>)
+  );
 
   const pick = (i: OpenIdea | null) => {
     setIdea(i);
@@ -348,9 +372,7 @@ function ItemForm({
                   setZone(e.target.value);
                 }}
               >
-                {zoneOptions.map((z) => (
-                  <option key={z}>{z}</option>
-                ))}
+                {options}
               </select>
             </div>
             <div className="field">
@@ -364,9 +386,7 @@ function ItemForm({
                 value={endZone}
                 onChange={(e) => setEndZone(e.target.value)}
               >
-                {zoneOptions.map((z) => (
-                  <option key={z}>{z}</option>
-                ))}
+                {options}
               </select>
             </div>
           </div>

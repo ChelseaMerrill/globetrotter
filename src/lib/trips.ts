@@ -21,6 +21,8 @@ export type TripDestination = {
   country?: string;
   lat?: number;
   lng?: number;
+  /** The place's IANA zone, from Places. */
+  timeZone?: string;
 };
 
 export type ValidTrip = {
@@ -87,6 +89,7 @@ function tidyDestinations(list: (string | TripDestination)[]): TripDestination[]
       kept.lat = d.lat;
       kept.lng = d.lng;
     }
+    if (typeof d.timeZone === "string" && isTimeZone(d.timeZone)) kept.timeZone = d.timeZone;
     out.push(kept);
   }
   return out;
@@ -187,4 +190,17 @@ export function removalBlocker(
     usage.payments && `${usage.payments} ${usage.payments === 1 ? "payment" : "payments"}`,
   ].filter(Boolean);
   return `${name} is on ${parts.join(" and ")}. Take them off those first, so balances stay right.`;
+}
+
+/** A trip's destination zones, once each, named by their cities: for zone pickers. */
+export function destinationZones(destinations: { name: string; timeZone?: string }[]) {
+  const out: { zone: string; label: string }[] = [];
+  for (const d of destinations) {
+    if (!d.timeZone) continue;
+    const city = d.name.split(", ")[0];
+    const seen = out.find((z) => z.zone === d.timeZone);
+    if (seen) seen.label += `, ${city}`;
+    else out.push({ zone: d.timeZone, label: city });
+  }
+  return out;
 }

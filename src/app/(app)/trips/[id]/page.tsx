@@ -7,6 +7,7 @@ import { getItinerary } from "@/data/itinerary";
 import { getTrip } from "@/data/trips";
 import { todayIn } from "@/lib/home";
 import { eachDate, initialDay } from "@/lib/itinerary";
+import { destinationZones } from "@/lib/trips";
 import { Calendar } from "./calendar";
 import styles from "./trip.module.css";
 import cal from "./itinerary.module.css";
@@ -62,6 +63,7 @@ async function Itinerary({ params, searchParams }: PageProps<"/trips/[id]">) {
       dates={dates}
       tripDates={[trip.startDate, tripEnd]}
       tripZone={trip.timeZone}
+      destinationZones={destinationZones(trip.destinations)}
       today={today}
       initial={initialDay(dates, today, typeof day === "string" ? day : undefined)}
     />

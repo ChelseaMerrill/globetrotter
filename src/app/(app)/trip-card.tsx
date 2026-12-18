@@ -7,8 +7,9 @@ import {
   type WashTone,
 } from "@/components/ui";
 import { formatTripDates } from "@/lib/dates";
-import { fileUrl } from "@/lib/files";
+import { CoverImage } from "@/components/cover-image";
 import { placeParts, type StatusInfo } from "@/lib/home";
+import { tripCoverUrl } from "@/lib/places";
 import { OfflineOnly } from "./(board)/offline-only";
 import styles from "./home.module.css";
 
@@ -19,7 +20,7 @@ export type CardTrip = {
   endDate: string | null;
   year: number;
   coverBlob: string | null;
-  destinations: { name: string; country?: string }[];
+  destinations: { name: string; country?: string; googlePlaceId?: string }[];
   travelers: { name: string; isMe: boolean; colorIndex: number }[];
   status: StatusInfo;
 };
@@ -98,26 +99,29 @@ export function TripCard({
     ? formatTripDates(trip.startDate, trip.endDate)
     : `No dates yet · filed under ${trip.year}`;
   const size = Math.min(88, Math.round(coverHeight * 0.56));
+  const cover = tripCoverUrl(trip);
+  const wash = (
+    <CoverWash
+      tone={washTone(trip.id)}
+      name={where || trip.title}
+      height={coverHeight}
+      radius={0}
+    />
+  );
 
   return (
     <Link href={`/trips/${trip.id}`} className={`pinc ${styles.card}`}>
       <div className="pinimg">
-        {trip.coverBlob ? (
-          // eslint-disable-next-line @next/next/no-img-element -- private file served by /files
-          <img
-            src={fileUrl(trip.coverBlob)}
-            alt=""
+        {cover ? (
+          <CoverImage
+            src={cover}
             className={styles.cover}
             style={{ height: coverHeight }}
-            loading="lazy"
+            lazy
+            fallback={wash}
           />
         ) : (
-          <CoverWash
-            tone={washTone(trip.id)}
-            name={where || trip.title}
-            height={coverHeight}
-            radius={0}
-          />
+          wash
         )}
         <PassportStamp {...stamp} size={size} onPhoto style={{ right: 10, top: 10 }} />
       </div>

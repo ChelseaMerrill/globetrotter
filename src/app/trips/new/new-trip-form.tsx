@@ -12,6 +12,7 @@ import { Icon } from "@/components/icon";
 import { SaveButton } from "@/components/offline";
 import { Segmented } from "@/components/overlays";
 import { Alert, Avatar, Button, TextInput } from "@/components/ui";
+import { destinationPhotoUrl } from "@/lib/places";
 import { shrinkImage } from "@/lib/shrink-image";
 import { MAX_TRAVELERS, tripLengthText, type TripDestination } from "@/lib/trips";
 import { createTrip, updateTrip, type CreateTripState } from "../actions";
@@ -63,17 +64,42 @@ export function NewTripForm({
   const [dateMode, setDateMode] = useState<DateMode>(trip && !trip.startDate ? "undated" : "dates");
   const [startDate, setStartDate] = useState(trip?.startDate ?? "");
   const [endDate, setEndDate] = useState(trip?.endDate ?? "");
-  // The device's zone until the first destination picked from Places supplies its own.
+  // Each destination picked from Places brings its own zone. The trip starts in the
+  // first one's, unless a zone is chosen by hand; else the saved zone, else the device's.
   const device = useSyncExternalStore(noSubscribe, deviceZones, serverZones);
-  const [pickedZone, setPickedZone] = useState<string | null>(trip?.timeZone ?? null);
-  const [zoneFrom, setZoneFrom] = useState<string | null>(null);
-  const [zoneByHand, setZoneByHand] = useState(!!trip);
-  const timeZone = pickedZone ?? device.zone;
-  const zones = device.zones.includes(timeZone) ? device.zones : [timeZone, ...device.zones];
+  const zoned = destinations.filter((d) => d.timeZone);
+  const first = zoned[0];
+  const [handZone, setHandZone] = useState<string | null>(
+    trip && trip.timeZone !== trip.destinations.find((d) => d.timeZone)?.timeZone
+      ? trip.timeZone
+      : null,
+  );
+  const timeZone = handZone ?? first?.timeZone ?? trip?.timeZone ?? device.zone;
+  const tripZones = [...new Set(zoned.map((d) => d.timeZone!))];
+  const otherZones = [timeZone, ...device.zones].filter(
+    (z, i, all) => !tripZones.includes(z) && all.indexOf(z) === i,
+  );
+  const cityOf = (zone: string) =>
+    zoned
+      .filter((d) => d.timeZone === zone)
+      .map((d) => d.name.split(", ")[0])
+      .join(", ");
   const [cover, setCover] = useState<{ file: File; url: string } | null>(null);
   const [coverError, setCoverError] = useState<string | null>(null);
   const [savedCoverRemoved, setSavedCoverRemoved] = useState(false);
   const savedCover = trip?.coverUrl && !savedCoverRemoved && !cover ? trip.coverUrl : null;
+
+  // Without an upload, the trip shows its first picked destination's photo.
+  const [noPhotoFor, setNoPhotoFor] = useState<string | null>(null);
+  const photoPlace = destinations.find((d) => d.googlePlaceId);
+  const placePhoto =
+    photoPlace?.googlePlaceId && photoPlace.googlePlaceId !== noPhotoFor
+      ? {
+          id: photoPlace.googlePlaceId,
+          url: destinationPhotoUrl(photoPlace.googlePlaceId),
+          name: photoPlace.name.split(", ")[0],
+        }
+      : null;
 
   useEffect(
     () => () => {
@@ -124,16 +150,7 @@ export function NewTripForm({
           <FieldError id="trip-title" message={errors.title} />
         </div>
 
-        <DestinationPicker
-          destinations={destinations}
-          onChange={setDestinations}
-          onTimeZone={(zone, from) => {
-            // Follow the first picked destination while it's on the trip, unless chosen by hand.
-            if (zoneByHand || destinations.some((d) => d.name === zoneFrom)) return;
-            setPickedZone(zone);
-            setZoneFrom(from.name);
-          }}
-        />
+        <DestinationPicker destinations={destinations} onChange={setDestinations} />
 
         <fieldset className={styles.group}>
           <legend className="flabel">When</legend>
@@ -232,25 +249,50 @@ export function NewTripForm({
             name="timeZone"
             className="input"
             value={timeZone}
-            onChange={(e) => {
-              setPickedZone(e.target.value);
-              setZoneByHand(true);
-              setZoneFrom(null);
-            }}
+            onChange={(e) => setHandZone(e.target.value)}
             {...invalid("trip-tz", errors.timeZone)}
           >
-            {zones.map((z) => (
-              <option key={z} value={z}>
-                {z.replace(/_/g, " ")}
-              </option>
-            ))}
+            {tripZones.length > 0 ? (
+              <>
+                <optgroup label="This trip’s destinations">
+                  {tripZones.map((z) => (
+                    <option key={z} value={z}>
+                      {`${cityOf(z)} · ${z.replace(/_/g, " ")}`}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="All time zones">
+                  {otherZones.map((z) => (
+                    <option key={z} value={z}>
+                      {z.replace(/_/g, " ")}
+                    </option>
+                  ))}
+                </optgroup>
+              </>
+            ) : (
+              otherZones.map((z) => (
+                <option key={z} value={z}>
+                  {z.replace(/_/g, " ")}
+                </option>
+              ))
+            )}
           </select>
           <FieldError id="trip-tz" message={errors.timeZone} />
           <span className="small muted">
-            {zoneFrom && pickedZone === timeZone
-              ? `From ${zoneFrom}. Times in the itinerary use this zone.`
+            {!handZone && first ? `From ${first.name}. ` : ""}
+            {tripZones.length > 1
+              ? "The itinerary starts in this zone and follows your flights and places into the others."
               : "Times in the itinerary use this zone."}
           </span>
+          {handZone && first && handZone !== first.timeZone && (
+            <button
+              type="button"
+              className={`small ${styles.linkish}`}
+              onClick={() => setHandZone(null)}
+            >
+              Use {first.name.split(", ")[0]}’s time zone
+            </button>
+          )}
         </div>
 
         <div className="field">
@@ -274,6 +316,23 @@ export function NewTripForm({
             </div>
           )}
           {savedCoverRemoved && !cover && <input type="hidden" name="removeCover" value="1" />}
+          {!cover && !savedCover && placePhoto && (
+            <div className="card row" style={{ padding: 8, gap: 12 }}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- served by /place-photo */}
+              <img
+                src={placePhoto.url}
+                alt=""
+                className={styles.thumb}
+                onError={() => setNoPhotoFor(placePhoto.id)}
+              />
+              <span className="col sp" style={{ gap: 2 }}>
+                <strong className="small">From Google Places</strong>
+                <span className="tiny muted">
+                  A photo of {placePhoto.name}, your first destination
+                </span>
+              </span>
+            </div>
+          )}
           {cover && (
             <div className="card row" style={{ padding: 8, gap: 12 }}>
               {/* eslint-disable-next-line @next/next/no-img-element -- local preview of an unsaved file */}
@@ -306,9 +365,9 @@ export function NewTripForm({
             />
           </label>
           <FieldError id="trip-cover" message={coverError ?? errors.cover} />
-          {!cover && !savedCover && (
+          {!cover && !savedCover && !placePhoto && (
             <span className="small muted">
-              Optional. Photos from your destination arrive with Google Places.
+              Optional. Pick a destination from the search to use a photo of it.
             </span>
           )}
         </div>

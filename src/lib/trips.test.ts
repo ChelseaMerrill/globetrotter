@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
   checkTravelerName,
+  destinationZones,
   parseTripInput,
   readDestinationField,
   removalBlocker,
@@ -91,6 +92,20 @@ describe("parseTripInput", () => {
       },
       { name: "Porto" },
       { name: "Sintra" },
+    ]);
+  });
+
+  test("keeps a destination's real time zone only", () => {
+    const r = parseTripInput({
+      ...base,
+      destinations: [
+        { name: "Tokyo, Japan", timeZone: "Asia/Tokyo" },
+        { name: "Nowhere", timeZone: "Mars/Olympus" },
+      ],
+    });
+    expect(r.ok && r.value.destinations).toEqual([
+      { name: "Tokyo, Japan", timeZone: "Asia/Tokyo" },
+      { name: "Nowhere" },
     ]);
   });
 
@@ -190,5 +205,21 @@ describe("readDestinationField", () => {
     expect(readDestinationField("Lisbon")).toBe("Lisbon");
     expect(readDestinationField("{not json")).toBe("{not json");
     expect(readDestinationField('{"title":"no name"}')).toBe('{"title":"no name"}');
+  });
+});
+
+describe("destinationZones", () => {
+  test("lists each zone once, named by its cities, in trip order", () => {
+    expect(
+      destinationZones([
+        { name: "Lisbon, Portugal", timeZone: "Europe/Lisbon" },
+        { name: "Sintra" },
+        { name: "Tokyo, Japan", timeZone: "Asia/Tokyo" },
+        { name: "Porto, Portugal", timeZone: "Europe/Lisbon" },
+      ]),
+    ).toEqual([
+      { zone: "Europe/Lisbon", label: "Lisbon, Porto" },
+      { zone: "Asia/Tokyo", label: "Tokyo" },
+    ]);
   });
 });
